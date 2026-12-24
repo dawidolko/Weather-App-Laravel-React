@@ -8,12 +8,12 @@
 
 **Weather App** shows the current weather for Polish cities and keeps every reading it fetches. A logged-in user builds their own list of cities; the backend asks OpenWeatherMap for the conditions, writes the answer into the database and serves the history back, so each city has a chart of where the temperature has actually been — not just where it is right now.
 
-The two halves run separately: Laravel 11 exposes a JSON API secured with Sanctum, React 18 talks to it over Axios. The database is the point of the project — without it the app would be a thin proxy in front of somebody else's API.
+The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctum, React 18 talks to it over Axios. The database is the point of the project — without it the app would be a thin proxy in front of somebody else's API.
 
-![Laravel](https://img.shields.io/badge/Laravel-11-FF2D20?logo=laravel&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![Sass](https://img.shields.io/badge/Sass-1.83-CC6699?logo=sass&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -26,7 +26,7 @@ The two halves run separately: Laravel 11 exposes a JSON API secured with Sanctu
 - **Your own list of cities** — a logged-in user adds and removes cities; the list lives against the account, not in the browser, so it survives a change of device.
 - **Search any city in the world** — `/api/weather?q=` passes the query straight to OpenWeatherMap and reports honestly when the city is not there.
 - **A five-day forecast beside the current reading** — a separate endpoint takes the coordinates returned by the search, so the page answers "what now" and "what next" without a second lookup.
-- **Token authentication** — Laravel Sanctum issues the token, React stores it in a cookie and attaches it to every call; the protected routes sit behind `auth:sanctum`.
+- **Token authentication** — Laravel Sanctum issues the token, React keeps it in `localStorage` and attaches it to every call; the protected routes sit behind `auth:sanctum`.
 - **A front end that is a site, not a dashboard** — home, about, blog and FAQ, with scroll animations (Framer Motion, react-scrollama), a slider and an animated counter.
 - **Forms that validate before they submit** — Formik with Yup schemas, with masks on the fields that need them.
 - **Responsive and measured** — the layout works down to a phone, and Lighthouse results for desktop and mobile are in `docs/Screenshots`.
@@ -79,7 +79,7 @@ That is the whole idea of the project. The API key never reaches the browser —
 
 | Technology           | Version | Role                                                              |
 | -------------------- | ------- | ----------------------------------------------------------------- |
-| **Laravel**          | 11      | API, Eloquent models, migrations.                                 |
+| **Laravel**          | 12      | API, Eloquent models, migrations.                                 |
 | **PHP**              | 8.2     | Runtime.                                                          |
 | **Laravel Sanctum**  | 4       | Token authentication for the SPA.                                 |
 | **MySQL**            | 8       | Cities, subscriptions and the reading history.                    |
@@ -90,7 +90,7 @@ That is the whole idea of the project. The API key never reaches the browser —
 | Technology         | Version | Role                                                         |
 | ------------------ | ------- | ------------------------------------------------------------ |
 | **React**          | 18      | Component model and routing (`react-router-dom` 7).          |
-| **Vite**           | 5       | Dev server and build.                                        |
+| **Vite**           | 6       | Dev server and build.                                        |
 | **Sass**           | 1.83    | Styles, organised per component.                             |
 | **Axios**          | 1.7     | API calls, with the token attached.                          |
 | **Recharts**       | 2.15    | Charts of stored readings.                                   |
@@ -161,7 +161,7 @@ The history grows whenever a reading is fetched. `GET /api/user/update-weather` 
 
 ```
 Weather-App-Laravel-React/
-├── backend/                        # Laravel 11 API
+├── backend/                        # Laravel 12 API
 │   ├── app/
 │   │   ├── Http/Controllers/
 │   │   │   ├── AuthController.php      # register, login, logout, profile
