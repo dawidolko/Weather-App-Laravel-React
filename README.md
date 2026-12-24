@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://github.com/dawidolko/Weather-App-Laravel-React"><img src="docs/readme/banner.webp" alt="Weather App banner: current weather and the temperature chart for a Polish city" width="100%"></a>
+</p>
+
 # Weather App
 
 > 🌦️ **Weather that remembers** — a Laravel API and a React front end that keep the readings instead of throwing them away
