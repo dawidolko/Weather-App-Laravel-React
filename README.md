@@ -4,7 +4,7 @@
 
 # Weather App
 
-> 🌦️ **Weather that remembers** — a Laravel API and a React front end that keep the readings instead of throwing them away
+> **Weather that remembers** — a Laravel API and a React front end that keep the readings instead of throwing them away
 
 **Weather App** shows the current weather for Polish cities and keeps every reading it fetches. A logged-in user builds their own list of cities; the backend asks OpenWeatherMap for the conditions, writes the answer into the database and serves the history back, so each city has a chart of where the temperature has actually been — not just where it is right now.
 
@@ -18,22 +18,18 @@ The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctu
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
----
+## Features
 
-## 🎯 Key Features
+- **Readings are kept, not discarded**: every fetch lands in `weather_data`, so a city has a history and the front end can draw it with Recharts rather than showing one number.
+- **Your own list of cities**: a logged-in user adds and removes cities; the list lives against the account, not in the browser, so it survives a change of device.
+- **Search any city in the world**: `/api/weather?q=` passes the query straight to OpenWeatherMap and reports honestly when the city is not there.
+- **A five-day forecast beside the current reading**: a separate endpoint takes the coordinates returned by the search, so the page answers "what now" and "what next" without a second lookup.
+- **Token authentication**: Laravel Sanctum issues the token, React keeps it in `localStorage` and attaches it to every call; the protected routes sit behind `auth:sanctum`.
+- **A front end that is a site, not a dashboard**: home, about, blog and FAQ, with scroll animations (Framer Motion, react-scrollama), a slider and an animated counter.
+- **Forms that validate before they submit**: Formik with Yup schemas, with masks on the fields that need them.
+- **Responsive and measured**: the layout works down to a phone, and Lighthouse results for desktop and mobile are in `docs/Screenshots`.
 
-- **Readings are kept, not discarded** — every fetch lands in `weather_data`, so a city has a history and the front end can draw it with Recharts rather than showing one number.
-- **Your own list of cities** — a logged-in user adds and removes cities; the list lives against the account, not in the browser, so it survives a change of device.
-- **Search any city in the world** — `/api/weather?q=` passes the query straight to OpenWeatherMap and reports honestly when the city is not there.
-- **A five-day forecast beside the current reading** — a separate endpoint takes the coordinates returned by the search, so the page answers "what now" and "what next" without a second lookup.
-- **Token authentication** — Laravel Sanctum issues the token, React keeps it in `localStorage` and attaches it to every call; the protected routes sit behind `auth:sanctum`.
-- **A front end that is a site, not a dashboard** — home, about, blog and FAQ, with scroll animations (Framer Motion, react-scrollama), a slider and an animated counter.
-- **Forms that validate before they submit** — Formik with Yup schemas, with masks on the fields that need them.
-- **Responsive and measured** — the layout works down to a phone, and Lighthouse results for desktop and mobile are in `docs/Screenshots`.
-
----
-
-## 🖼️ Screenshots
+## Screenshots
 
 | The home page                                        | Weather for a chosen city                                |
 | ---------------------------------------------------- | -------------------------------------------------------- |
@@ -47,9 +43,7 @@ The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctu
 | ------------------------------------------------------ | -------------------------------------------------------- |
 | ![Lighthouse report for the desktop build](docs/Screenshots/lighthouse_desktop.png) | ![Lighthouse report for the mobile build](docs/Screenshots/lighthouse_mobile.png) |
 
----
-
-## 🧩 How It Is Put Together
+## How It Is Put Together
 
 The backend keeps three tables of its own: `cities` (what can be tracked), `user_cities` (who tracks what) and `weather_data` (every reading ever fetched). A request for a city's history reads the third one; a request for current conditions calls OpenWeatherMap and writes the answer into it on the way back.
 
@@ -71,9 +65,7 @@ That is the whole idea of the project. The API key never reaches the browser —
 | `GET`  | `/api/weather?q=`          | —       | Current conditions for a city name.      |
 | `GET`  | `/api/weather/forecast`    | —       | Five-day forecast for `lat` and `lon`.   |
 
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Backend
 
@@ -97,9 +89,7 @@ That is the whole idea of the project. The API key never reaches the browser —
 | **Framer Motion**  | 12      | Page transitions and scroll animations.                      |
 | **Formik + Yup**   | 2 / 1   | Forms and validation schemas.                                |
 
----
-
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -155,9 +145,7 @@ The front end calls `http://127.0.0.1:8000/api` directly, so the backend has to 
 
 The history grows whenever a reading is fetched. `GET /api/user/update-weather` refreshes every city the signed-in user tracks and writes the results into `weather_data`; calling it on a schedule (cron, a queued job) is what turns the table into a real archive.
 
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```
 Weather-App-Laravel-React/
@@ -183,14 +171,16 @@ Weather-App-Laravel-React/
 └── docs/                           # documentation and screenshots
 ```
 
----
-
-## ♿ Accessibility
+## Accessibility
 
 An accessibility panel in the corner of every page changes text size, contrast, font and motion, and remembers the choice on the device. It sits on top of the markup and does not replace accessible markup.
 
----
+## License
 
-## 📄 License
+[MIT](LICENSE) © [Dawid Olko](https://dawidolko.pl).
 
-MIT © [Dawid Olko](https://dawidolko.pl)
+## Author
+
+**Dawid Olko**, Fullstack / AI Developer
+
+[Website](https://dawidolko.pl) · [Portfolio](https://olkodawid.dawidolko.pl) · [CV](https://cv.dawidolko.pl) · [LinkedIn](https://www.linkedin.com/in/dawidolko/) · [GitHub](https://github.com/dawidolko)
