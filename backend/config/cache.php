@@ -55,9 +55,10 @@ return [
 
         /* What visitors have used of their limits and of the weather service. Clearing the cache does not empty it. */
         'counters' => [
-            'driver' => env('COUNTERS_DRIVER', 'file'),
-            'path' => storage_path('framework/counters'),
-            'lock_path' => storage_path('framework/counters'),
+            'driver' => env('COUNTERS_DRIVER', 'database'),
+            'connection' => env('COUNTERS_CONNECTION', env('DEMO_MODE') ? 'counters' : null),
+            'table' => 'counters',
+            'lock_table' => 'counters_locks',
         ],
 
         'memcached' => [

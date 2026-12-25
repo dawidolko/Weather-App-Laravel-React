@@ -6,11 +6,13 @@ use App\Models\User;
 use App\Models\WeatherData;
 use App\Weather\AddressRefused;
 use App\Weather\Budget;
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Mockery;
 use Tests\TestCase;
 
 /** One visitor cannot use up the day of the weather service, and typing in the search field cannot use up the forecasts. */
@@ -175,18 +177,37 @@ class LimitTest extends TestCase
         $this->assertSame(1, Budget::used(Budget::PLACES));
     }
 
-    /** Four processes on a file store, like the one of the demo, ask for more than there is. */
+    /** Four processes on one database file, like the one of the demo, ask for more than there is. */
     public function test_processes_side_by_side_never_spend_more_than_the_budget(): void
     {
-        $folder = sys_get_temp_dir().'/budget-'.uniqid();
+        $file = tempnam(sys_get_temp_dir(), 'counters');
+        config(['database.connections.counters.database' => $file]);
+        $this->artisan('migrate', ['--database' => 'counters', '--path' => 'database/migrations/2026_12_25_000000_create_counters_table.php', '--force' => true])->assertSuccessful();
         $code = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();'
-            .'config(["cache.stores.counters" => ["driver" => "file", "path" => $argv[1], "lock_path" => $argv[1]], "services.weather.lock_wait" => 20, "services.weather.daily_limits.places" => 50]); Illuminate\Support\Facades\Cache::purge("counters");'
-            .'$won = 0; for ($i = 0; $i < 25; $i++) { try { App\Weather\Budget::spend("places", 1, "visitor $argv[2]"); $won++; } catch (App\Weather\WeatherUnavailable) {} } echo $won;';
-        $runs = array_map(fn (int $number) => Process::path(base_path())->start([PHP_BINARY, '-r', $code, '--', $folder, (string) $number]), range(1, 4));
+            .'config(["services.weather.lock_wait" => 20, "services.weather.daily_limits.places" => 50]);'
+            .'$won = 0; for ($i = 0; $i < 25; $i++) { Illuminate\Support\Facades\RateLimiter::hit("side", 600); try { App\Weather\Budget::spend("places", 1, "visitor $argv[1]"); $won++; } catch (App\Weather\WeatherUnavailable) {} } echo $won;';
+        $env = ['COUNTERS_DRIVER' => 'database', 'COUNTERS_CONNECTION' => 'counters', 'COUNTERS_DATABASE' => $file];
+        $runs = array_map(fn (int $number) => Process::path(base_path())->env($env)->start([PHP_BINARY, '-r', $code, '--', (string) $number]), range(1, 4));
         $won = array_map(fn ($run) => (int) $run->wait()->output(), $runs);
-        File::deleteDirectory($folder);
 
+        config(['cache.stores.counters.driver' => 'database', 'cache.stores.counters.connection' => 'counters']);
+        Cache::purge('counters');
         $this->assertSame(50, array_sum($won));
+        $this->assertSame(50, Budget::used(Budget::PLACES));
+        $this->assertSame(100, (int) Cache::store('counters')->get('side'));
+        File::delete($file);
+    }
+
+    public function test_a_count_that_cannot_be_written_is_a_refusal(): void
+    {
+        $store = Mockery::mock(new ArrayStore)->makePartial();
+        $store->shouldReceive('put')->andReturnFalse();
+        Cache::extend('broken', fn () => Cache::repository($store));
+        config(['cache.stores.counters' => ['driver' => 'broken']]);
+        Cache::purge('counters');
+
+        $this->expectException(AddressRefused::class);
+        Budget::spend(Budget::PLACES, 1, '203.0.113.9');
     }
 
     public function test_a_refresh_asks_for_the_oldest_three_cities_only(): void

@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Cache;
  * How much of the weather service one day may use: for everybody together, and
  * a share of it for one address. The weather and the suggestions of the search
  * field are counted apart, so typing cannot use up the forecasts. A day ends at
- * midnight UTC; the limits are in config/services.php. The counters have a file
- * store of their own, which the nightly reset leaves alone. It adds in two
- * steps, so looking and adding happen under one lock, and a lock that cannot be
- * had counts as a refusal.
+ * midnight UTC; the limits are in config/services.php. The counters have a
+ * cache store of their own, which the nightly reset leaves alone. Looking and
+ * adding happen under one lock; a lock that cannot be had and a count that
+ * cannot be written are refusals.
  */
 class Budget
 {
@@ -42,8 +42,9 @@ class Budget
                 if ($own > config("services.weather.address_limits.$kind")) {
                     throw new AddressRefused($message);
                 }
-                self::write($kind, self::EVERYBODY, $all);
-                self::write($kind, $address, $own);
+                if (! self::write($kind, self::EVERYBODY, $all) || ! self::write($kind, $address, $own)) {
+                    throw new AddressRefused;
+                }
             });
         } catch (LockTimeoutException) {
             throw new AddressRefused;
@@ -55,9 +56,9 @@ class Budget
         return (int) self::store()->get(self::key($kind, $address), 0);
     }
 
-    private static function write(string $kind, string $address, int $amount): void
+    private static function write(string $kind, string $address, int $amount): bool
     {
-        self::store()->put(self::key($kind, $address), $amount, now()->utc()->endOfDay());
+        return self::store()->put(self::key($kind, $address), $amount, now()->utc()->endOfDay());
     }
 
     private static function store(): Repository

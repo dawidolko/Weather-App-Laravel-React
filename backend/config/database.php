@@ -40,6 +40,15 @@ return [
             'busy_timeout' => env('DB_BUSY_TIMEOUT'),
         ],
 
+        /* The counters of the demo in a file of their own, because the nightly reset replaces the other one. */
+        'counters' => [
+            'driver' => 'sqlite',
+            'database' => env('COUNTERS_DATABASE', dirname(env('DB_DATABASE', database_path('database.sqlite'))).'/counters.sqlite'),
+            'prefix' => '',
+            'busy_timeout' => 5000,
+            'transaction_mode' => 'IMMEDIATE',
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
