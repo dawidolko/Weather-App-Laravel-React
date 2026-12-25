@@ -1,6 +1,6 @@
 # Weather App
 
-Weather app on the OpenWeather API, built during an internship. Built with Laravel, React.
+Weather app on Open-Meteo or OpenWeather, built during an internship. Built with Laravel, React.
 
 ## Commands
 
@@ -8,9 +8,10 @@ Weather app on the OpenWeather API, built during an internship. Built with Larav
 - `cd backend && npm run dev`: `vite`
 - `cd backend && npm run build`: `vite build`
 - `cd frontend && npm ci`
-- `cd frontend && npm run dev`: `cross-env SASS_SUPPRESS_LEGACY_WARNING=1 vite`
+- `cd frontend && npm run dev`: `vite`
 - `cd frontend && npm run start`: `vite dev`
 - `cd frontend && npm run build`: `vite build`
+- `cd frontend && npm test`: `node --test tests/*.test.js`
 - `cd frontend && npm run lint`: `eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0`
 - `cd backend && composer install`
 - `cd backend && php artisan test`

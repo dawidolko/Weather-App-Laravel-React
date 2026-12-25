@@ -185,9 +185,8 @@ start.bat           # Windows
 - [Frontend README](frontend/README.md) - Application structure
 - Framework: React 18.x + Vite
 - Routing: React Router DOM
-- Styling: SASS/SCSS
-- Charts: Recharts
-- Animations: Framer Motion
+- Styling: plain CSS
+- Charts: plain SVG
 
 ### Database:
 
