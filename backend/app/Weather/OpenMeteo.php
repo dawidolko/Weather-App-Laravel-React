@@ -135,8 +135,10 @@ class OpenMeteo implements WeatherSource
 
         try {
             $weather = $this->weather($lat, $lon);
+        } catch (AddressRefused $refused) {
+            return $this->last($key) ?? throw $refused;
         } catch (WeatherUnavailable $silent) {
-            $weather = [...Cache::get("last:$key") ?? throw $silent, 'stale' => true];
+            $weather = $this->last($key) ?? throw $silent;
             Cache::put($key, $weather, now()->addMinutes(5));
 
             return $weather;
@@ -145,6 +147,14 @@ class OpenMeteo implements WeatherSource
         Cache::put("last:$key", $weather, now()->addHours(12));
 
         return $weather;
+    }
+
+    /** An old answer for one refused visitor stays with that visitor; only after an outage everybody gets it, for five minutes. */
+    private function last(string $key): ?array
+    {
+        $weather = Cache::get("last:$key");
+
+        return $weather ? [...$weather, 'stale' => true] : null;
     }
 
     private function weather(float $lat, float $lon): array

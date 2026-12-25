@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\WeatherData;
+use App\Weather\AddressRefused;
 use App\Weather\Budget;
-use App\Weather\WeatherUnavailable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -116,6 +116,36 @@ class LimitTest extends TestCase
         $this->assertSame([2, 1], [Budget::used(Budget::PLACES), Budget::used(Budget::PLACES, '203.0.113.9')]);
     }
 
+    public function test_a_refused_address_leaves_the_weather_of_the_others_fresh(): void
+    {
+        $this->travelTo('2026-12-25 08:00:00');
+        $this->fakeWeather();
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk();
+        config(['services.weather.address_limits.weather' => 5]);
+        $this->travel(1)->hours();
+
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', true);
+        Http::assertSentCount(2);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', false);
+        Http::assertSentCount(3);
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', false);
+    }
+
+    public function test_after_an_outage_everybody_gets_the_last_answer_for_five_minutes(): void
+    {
+        $this->travelTo('2026-12-25 08:00:00');
+        $this->fakeWeather();
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk();
+        config(['services.weather.daily_limits.weather' => 5]);
+        $this->travel(1)->hours();
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', true);
+        config(['services.weather.daily_limits.weather' => 100]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', true);
+        $this->travel(6)->minutes();
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk()->assertJsonPath('stale', false);
+    }
+
     public function test_the_counters_start_again_with_the_day_and_expire(): void
     {
         $this->travelTo('2026-12-25 23:59:00');
@@ -131,13 +161,13 @@ class LimitTest extends TestCase
     public function test_a_lock_that_cannot_be_had_never_counts_as_a_pass(): void
     {
         config(['services.weather.lock_wait' => 0]);
-        $held = Cache::lock('budget:places', 10);
+        $held = Cache::store('counters')->lock('budget:places', 10);
         $this->assertTrue($held->get());
 
         try {
             Budget::spend(Budget::PLACES, 1, '203.0.113.9');
             $this->fail('The budget was spent without the lock.');
-        } catch (WeatherUnavailable) {
+        } catch (AddressRefused) {
             $this->assertSame(0, Budget::used(Budget::PLACES));
         }
         $held->release();
@@ -145,12 +175,12 @@ class LimitTest extends TestCase
         $this->assertSame(1, Budget::used(Budget::PLACES));
     }
 
-    /** Four processes on the file cache, which is the one of the demo, ask for more than there is. */
+    /** Four processes on a file store, like the one of the demo, ask for more than there is. */
     public function test_processes_side_by_side_never_spend_more_than_the_budget(): void
     {
         $folder = sys_get_temp_dir().'/budget-'.uniqid();
         $code = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();'
-            .'config(["cache.default" => "file", "cache.stores.file.path" => $argv[1], "cache.stores.file.lock_path" => $argv[1], "services.weather.lock_wait" => 20, "services.weather.daily_limits.places" => 50]);'
+            .'config(["cache.stores.counters" => ["driver" => "file", "path" => $argv[1], "lock_path" => $argv[1]], "services.weather.lock_wait" => 20, "services.weather.daily_limits.places" => 50]); Illuminate\Support\Facades\Cache::purge("counters");'
             .'$won = 0; for ($i = 0; $i < 25; $i++) { try { App\Weather\Budget::spend("places", 1, "visitor $argv[2]"); $won++; } catch (App\Weather\WeatherUnavailable) {} } echo $won;';
         $runs = array_map(fn (int $number) => Process::path(base_path())->start([PHP_BINARY, '-r', $code, '--', $folder, (string) $number]), range(1, 4));
         $won = array_map(fn ($run) => (int) $run->wait()->output(), $runs);

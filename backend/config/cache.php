@@ -31,6 +31,8 @@ return [
     |
     */
 
+    'limiter' => 'counters',
+
     'stores' => [
 
         'array' => [
@@ -49,6 +51,13 @@ return [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
+        ],
+
+        /* What visitors have used of their limits and of the weather service. Clearing the cache does not empty it. */
+        'counters' => [
+            'driver' => env('COUNTERS_DRIVER', 'file'),
+            'path' => storage_path('framework/counters'),
+            'lock_path' => storage_path('framework/counters'),
         ],
 
         'memcached' => [

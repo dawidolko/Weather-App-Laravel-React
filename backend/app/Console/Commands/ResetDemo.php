@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Weather\Budget;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -11,8 +10,8 @@ use Illuminate\Support\Facades\File;
 /**
  * Empties the public demo: a fresh SQLite file is built beside the live one and
  * takes its place in a single step, so visitors never meet half a database. The
- * guests, their cities and the cache go; what the day has used of the weather
- * service stays counted. It refuses to run outside the demo,
+ * guests, their cities and the cache go; the counters of the limits have a store
+ * of their own and stay. It refuses to run outside the demo,
  * because it deletes everything.
  */
 class ResetDemo extends Command
@@ -40,9 +39,7 @@ class ResetDemo extends Command
         config(['database.connections.sqlite.database' => $live]);
         File::move($next, $live);
 
-        $used = array_map(Budget::used(...), [Budget::WEATHER => Budget::WEATHER, Budget::PLACES => Budget::PLACES]);
         Artisan::call('cache:clear', [], $this->output);
-        array_walk($used, fn (int $amount, string $kind) => Budget::restore($kind, $amount));
         $this->info('The demo is empty again.');
 
         return self::SUCCESS;
