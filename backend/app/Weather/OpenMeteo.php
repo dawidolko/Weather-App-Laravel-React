@@ -85,12 +85,14 @@ class OpenMeteo implements WeatherSource
             fn () => $this->get(self::PLACES.'search', ['name' => $name, 'count' => 6, 'language' => 'en', 'format' => 'json'], Budget::PLACES)['results'] ?? null,
         );
 
+        $towns = array_filter($places ?? [], fn (array $place) => str_starts_with($place['feature_code'] ?? 'PPL', 'PPL'));
+
         return array_map(fn (array $place) => [
             'id' => $place['id'],
             'name' => $place['name'],
             'state' => $place['admin1'] ?? null,
             'country' => $place['country'] ?? $place['country_code'] ?? null,
-        ], $places ?? []);
+        ], array_values($towns));
     }
 
     public function byId(int $id): ?array
@@ -313,7 +315,7 @@ class OpenMeteo implements WeatherSource
 
         return match (true) {
             $response->ok() => $response->json(),
-            $response->notFound() => null,
+            $response->notFound(), str_contains((string) $response->json('reason'), 'not found') => null,
             default => throw new WeatherUnavailable,
         };
     }

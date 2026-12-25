@@ -42,7 +42,7 @@ class WeatherTest extends TestCase
         $this->assertSame(29000, $answer->json('days.0.sunset') - $answer->json('days.0.sunrise'));
     }
 
-    public function test_places_are_suggested_and_opened_by_their_id(): void
+    public function test_towns_are_suggested_and_opened_by_their_id(): void
     {
         $this->fakeWeather();
 
@@ -77,6 +77,7 @@ class WeatherTest extends TestCase
     {
         $this->fakeWeather();
         $this->getJson('/api/weather?q=Nowhere')->assertNotFound();
+        $this->getJson('/api/weather/city/404')->assertNotFound();
         $this->getJson('/api/weather?q=')->assertStatus(400);
         $this->assertSame(0, City::count());
     }
