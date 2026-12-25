@@ -3,22 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="The current weather and a five-day forecast for any city, with a chart of the readings saved so far. Built with Laravel and React." />
+    <meta name="color-scheme" content="light dark" />
+    <script src="/theme.js"></script>
+    <meta name="description" content="The weather of any city now and hour by hour for a week: temperature, rain, wind, sunrise and sunset, with the readings kept for the cities you save." />
     <meta name="author" content="Dawid Olko" />
 
-    <title>WeatherApp, the weather and its history for your cities</title>
+    <title>WeatherApp, the week's weather hour by hour</title>
 
     <link rel="icon" href="/weather.svg" type="image/svg+xml" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="WeatherApp" />
     <meta property="og:url" content="https://weather.dawidolko.pl/" />
-    <meta property="og:title" content="WeatherApp, the weather and its history for your cities" />
+    <meta property="og:title" content="WeatherApp, the week's weather hour by hour" />
     <meta
       property="og:description"
-      content="Search a city, see the forecast for five days and keep the cities you care about with their past readings." />
+      content="The weather of any city now and hour by hour for a week: temperature, rain, wind, sunrise and sunset, with the readings kept for the cities you save." />
     <meta property="og:image" content="https://weather.dawidolko.pl/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -28,18 +28,36 @@
       content="The weather in Lublin with the temperature of the next hours, above a band with the name and weather.dawidolko.pl" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="WeatherApp, the weather and its history for your cities" />
+    <meta name="twitter:title" content="WeatherApp, the week's weather hour by hour" />
     <meta
       name="twitter:description"
-      content="Search a city, see the forecast for five days and keep the cities you care about with their past readings." />
+      content="The weather of any city now and hour by hour for a week: temperature, rain, wind, sunrise and sunset, with the readings kept for the cities you save." />
     <meta name="twitter:image" content="https://weather.dawidolko.pl/og-image.jpg" />
     <meta
       name="twitter:image:alt"
       content="The weather in Lublin with the temperature of the next hours, above a band with the name and weather.dawidolko.pl" />
-    <script src="/a11y/a11y-panel.js" data-accent="#0077cc" defer></script>
+
+    <link rel="preload" href="/src/fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/red-hat-text-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "WeatherApp",
+        "url": "https://weather.dawidolko.pl/",
+        "description": "The weather of any city now and hour by hour for a week: temperature, rain, wind, sunrise and sunset, with the readings kept for the cities you save.",
+        "applicationCategory": "WeatherApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "author": { "@type": "Person", "name": "Dawid Olko", "url": "https://dawidolko.pl" }
+      }
+    </script>
+    <script src="/a11y/a11y-panel.js" data-accent="#1d5c8f" defer></script>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>WeatherApp draws the forecast in your browser, so it needs JavaScript. Turn it on and load the page again.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

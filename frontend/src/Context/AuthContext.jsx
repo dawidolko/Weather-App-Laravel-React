@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
     api("/user", { token })
       .then(setUser)
       .catch((error) => {
-        if (error.status === 401) signOut();
+        if (error.status === 401) forget();
       });
   }, [token]);
 
@@ -24,19 +24,21 @@ export function AuthProvider({ children }) {
     localStorage.setItem("token", data.token);
     setUser(data.user);
     setToken(data.token);
+    return data.token;
   };
 
-  const signOut = () => {
+  const forget = () => {
     localStorage.removeItem("token");
     setUser(null);
     setToken(null);
   };
 
-  return (
-    <AuthContext.Provider value={{ user, token, signIn, signOut, setUser }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const signOut = () => {
+    api("/logout", { token, body: {} }).catch(() => {});
+    forget();
+  };
+
+  return <AuthContext.Provider value={{ user, token, signIn, signOut, forget, setUser }}>{children}</AuthContext.Provider>;
 }
 
 AuthProvider.propTypes = {

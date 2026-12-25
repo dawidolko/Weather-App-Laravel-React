@@ -28,9 +28,6 @@ backend/resources/js
 frontend/node_modules
 frontend/dist
 frontend/**/*.md
-frontend/src/assets/*.jpg
-frontend/src/assets/*.png
-frontend/public/logo.png
-frontend/public/vite.svg
+frontend/tests
 deploy/*.env.example
 deploy/*.md

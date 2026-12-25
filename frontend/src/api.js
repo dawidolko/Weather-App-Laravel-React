@@ -1,7 +1,7 @@
 /*
  * The one way to the Laravel API. VITE_API_URL is its address when it runs on another host; without it the requests go
  * to the same host (Vite passes them on in development). VITE_DEMO=true builds the public demo: guests instead of
- * accounts, and no invented team, reviews, numbers or contact details.
+ * accounts, deleted every night.
  */
 export const DEMO = import.meta.env.VITE_DEMO === "true";
 
