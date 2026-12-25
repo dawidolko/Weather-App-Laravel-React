@@ -44,8 +44,10 @@ class AccountTest extends TestCase
         $this->postJson('/api/user/add-city', ['city_id' => 11])->assertStatus(400);
         $this->postJson('/api/user/add-city', ['city_id' => 3])->assertOk()->assertJsonPath('message', 'City already added.');
         $this->postJson('/api/user/remove-city', ['city_id' => 3])->assertOk();
-        $this->getJson('/api/user/cities')->assertOk()->assertJsonCount(9)->assertJsonPath('0.latest_weather.temperature', 4.7);
-        $this->getJson('/api/city-history/'.$user->cities()->first()->id)->assertOk()->assertJsonCount(1);
+        $this->getJson('/api/user/cities')->assertOk()->assertJsonCount(9)->assertJsonPath('0.latest_weather.temperature', 4.7)->assertJsonPath('0.weather_data.0.temperature', 4.7);
+        $history = $this->getJson('/api/city-history/'.$user->cities()->first()->id)->assertOk()->json();
+        $this->assertGreaterThan(15, count($history));
+        $this->assertEqualsWithDelta(48, now()->diffInHours($history[0]['forecast_time'], true), 3);
         $this->actingAs(User::factory()->create())->getJson('/api/city-history/'.$user->cities()->first()->id)->assertNotFound();
     }
 

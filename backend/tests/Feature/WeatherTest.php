@@ -58,16 +58,6 @@ class WeatherTest extends TestCase
         $this->getJson('/api/weather/city/abc')->assertNotFound();
     }
 
-    public function test_a_weather_request_weighs_more_against_the_daily_limit(): void
-    {
-        $this->fakeWeather();
-        config(['services.weather.daily_limit' => 5]);
-
-        $this->getJson('/api/weather?q=Rzeszów')->assertOk();
-        $this->getJson('/api/places?q=London')->assertStatus(503);
-        Http::assertSentCount(2);
-    }
-
     public function test_answers_are_kept_and_the_history_grows_once_in_half_an_hour(): void
     {
         $this->fakeWeather();
@@ -109,7 +99,7 @@ class WeatherTest extends TestCase
         Http::fake(fn () => Http::response('', 500));
         $this->getJson('/api/weather?q=Rzeszów')->assertStatus(503)->assertJsonStructure(['message']);
 
-        config(['services.weather.daily_limit' => 1]);
+        config(['services.weather.daily_limits.weather' => 1]);
         $this->getJson('/api/weather?q=Kraków')->assertStatus(503);
         Http::assertSentCount(1);
     }

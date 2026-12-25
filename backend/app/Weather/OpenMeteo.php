@@ -5,16 +5,17 @@ namespace App\Weather;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * The weather from Open-Meteo, free for non-commercial use without a key
  * (CC BY 4.0, the pages name the source). Places come from its geocoding
  * service, whose ids are GeoNames ids, the same OpenWeather uses. Places are
- * kept in the cache for a day and the weather for half an hour; the weather at
+ * kept in the cache for a week and the weather for half an hour. An answer of the
+ * last twelve hours is given again when the service is silent or the day's budget
+ * is used up; the weather at
  * a visitor's own position is never kept. Times are in the zone of the place.
  * Open-Meteo counts a request with many variables as several, and so does the
- * daily limit here.
+ * budget here.
  */
 class OpenMeteo implements WeatherSource
 {
@@ -69,7 +70,7 @@ class OpenMeteo implements WeatherSource
     public function find(string $name): ?array
     {
         $place = $this->place(
-            'place:'.sha1(mb_strtolower($name)),
+            'place:'.$this->key($name),
             fn () => $this->get(self::PLACES.'search', ['name' => $name, 'count' => 1, 'language' => 'en', 'format' => 'json'])['results'][0] ?? null,
         );
 
@@ -79,8 +80,8 @@ class OpenMeteo implements WeatherSource
     public function suggest(string $name): array
     {
         $places = $this->place(
-            'places:'.sha1(mb_strtolower($name)),
-            fn () => $this->get(self::PLACES.'search', ['name' => $name, 'count' => 6, 'language' => 'en', 'format' => 'json'])['results'] ?? null,
+            'places:'.$this->key($name),
+            fn () => $this->get(self::PLACES.'search', ['name' => $name, 'count' => 6, 'language' => 'en', 'format' => 'json'], Budget::PLACES)['results'] ?? null,
         );
 
         return array_map(fn (array $place) => [
@@ -115,12 +116,34 @@ class OpenMeteo implements WeatherSource
 
     private function place(string $key, callable $ask): ?array
     {
-        return Cache::remember($key, now()->addDay(), fn () => $ask() ?? []) ?: null;
+        return Cache::remember($key, now()->addWeek(), fn () => $ask() ?? []) ?: null;
+    }
+
+    private function key(string $name): string
+    {
+        return sha1(mb_strtolower(trim($name)));
     }
 
     private function kept(float $lat, float $lon): array
     {
-        return Cache::remember(sprintf('weather:%.2f:%.2f', $lat, $lon), now()->addMinutes(30), fn () => $this->weather($lat, $lon));
+        $key = sprintf('weather:%.2f:%.2f', $lat, $lon);
+
+        if ($weather = Cache::get($key)) {
+            return $weather;
+        }
+
+        try {
+            $weather = $this->weather($lat, $lon);
+        } catch (WeatherUnavailable $silent) {
+            $weather = Cache::get("last:$key") ?? throw $silent;
+            Cache::put($key, $weather, now()->addMinutes(5));
+
+            return $weather;
+        }
+        Cache::put($key, $weather, now()->addMinutes(30));
+        Cache::put("last:$key", $weather, now()->addHours(12));
+
+        return $weather;
     }
 
     private function weather(float $lat, float $lon): array
@@ -136,7 +159,7 @@ class OpenMeteo implements WeatherSource
             'wind_speed_unit' => 'ms',
             'timeformat' => 'unixtime',
             'timezone' => 'auto',
-        ], self::WEIGHT) ?? throw new WeatherUnavailable;
+        ], Budget::WEATHER, self::WEIGHT) ?? throw new WeatherUnavailable;
     }
 
     private function shape(array $weather, array $place): array
@@ -266,12 +289,9 @@ class OpenMeteo implements WeatherSource
         ];
     }
 
-    private function get(string $url, array $query, int $weight = 1): ?array
+    private function get(string $url, array $query, string $budget = Budget::WEATHER, int $weight = 1): ?array
     {
-        if (RateLimiter::tooManyAttempts('open-meteo', config('services.weather.daily_limit'))) {
-            throw new WeatherUnavailable;
-        }
-        RateLimiter::increment('open-meteo', 86400, $weight);
+        Budget::spend($budget, $weight);
 
         try {
             $response = Http::timeout(8)->get($url, $query);

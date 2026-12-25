@@ -7,10 +7,12 @@ use App\Weather\WeatherSource;
 use App\Weather\WeatherUnavailable;
 use Illuminate\Http\Request;
 
-/** The saved cities of the signed-in user, at most ten, and the weather collected since each was added. */
+/** The saved cities of the signed-in user, at most ten, and the weather kept for each: from two days before it was saved. */
 class UserCityController extends Controller
 {
     private const MOST = 10;
+
+    private const DAYS_BEFORE = 2;
 
     public function addCity(Request $request, WeatherSource $weather)
     {
@@ -31,6 +33,7 @@ class UserCityController extends Controller
 
         $city = City::fromReport($report);
         $user->cities()->attach($city->id);
+        $city->rememberPast($report);
         $city->remember($report, always: true);
 
         return response()->json(['message' => 'City added successfully']);
@@ -51,7 +54,12 @@ class UserCityController extends Controller
 
     public function getUserCities(Request $request)
     {
-        return response()->json($request->user()->cities()->with('latestWeather')->orderBy('name')->get());
+        $cities = $request->user()->cities()->with(['latestWeather', 'weatherData' => fn ($readings) => $readings
+            ->select('city_id', 'forecast_time', 'temperature')
+            ->where('forecast_time', '>=', now()->subDays(2))
+            ->orderBy('forecast_time')])->orderBy('name')->get();
+
+        return response()->json($cities);
     }
 
     public function updateWeatherData(Request $request, WeatherSource $weather)
@@ -70,7 +78,7 @@ class UserCityController extends Controller
         $this->refresh($city, $weather);
 
         return response()->json($city->weatherData()
-            ->where('forecast_time', '>=', $city->pivot->created_at)
+            ->where('forecast_time', '>=', $city->pivot->created_at->subDays(self::DAYS_BEFORE))
             ->orderBy('forecast_time')
             ->get());
     }

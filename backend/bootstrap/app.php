@@ -19,5 +19,5 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontReport(WeatherUnavailable::class);
         $exceptions->render(fn (WeatherUnavailable $exception) => response()->json(
-            ['message' => 'The weather service does not answer. Try again in a few minutes.'], 503));
+            ['message' => $exception->getMessage()], 503));
     })->create();

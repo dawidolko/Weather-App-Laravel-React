@@ -3,12 +3,15 @@
 namespace App\Weather;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /** The weather from OpenWeather, with the key from OPENWEATHER_API_KEY. */
 class OpenWeather implements WeatherSource
 {
     private const URL = 'https://api.openweathermap.org/data/2.5/';
+
+    private const PLACES = 'https://api.openweathermap.org/geo/1.0/direct';
 
     public function credit(): array
     {
@@ -23,7 +26,11 @@ class OpenWeather implements WeatherSource
     /** The geocoding service knows no ids, so these places are opened by their name and country. */
     public function suggest(string $name): array
     {
-        $places = $this->get('../../geo/1.0/direct', ['q' => $name, 'limit' => 5]) ?? [];
+        $places = Cache::remember('places:'.sha1(mb_strtolower(trim($name))), now()->addWeek(), function () use ($name) {
+            Budget::spend(Budget::PLACES);
+
+            return $this->ask(self::PLACES, ['q' => $name, 'limit' => 5]) ?? [];
+        });
 
         return array_map(fn (array $place) => [
             'id' => null,
@@ -107,8 +114,13 @@ class OpenWeather implements WeatherSource
 
     private function get(string $path, array $query): ?array
     {
+        return $this->ask(self::URL.$path, $query);
+    }
+
+    private function ask(string $url, array $query): ?array
+    {
         try {
-            $response = Http::timeout(8)->get(self::URL.$path, [...$query, 'units' => 'metric', 'appid' => config('services.weather.key')]);
+            $response = Http::timeout(8)->get($url, [...$query, 'units' => 'metric', 'appid' => config('services.weather.key')]);
         } catch (ConnectionException) {
             throw new WeatherUnavailable;
         }

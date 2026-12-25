@@ -38,7 +38,7 @@ class DemoController extends Controller
         if ($report) {
             $city = City::fromReport($report);
             $city->rememberPast($report);
-            $guest->cities()->attach($city->id, ['created_at' => now()->subDays(2), 'updated_at' => now()]);
+            $guest->cities()->attach($city->id);
         }
     }
 }

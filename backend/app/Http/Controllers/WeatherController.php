@@ -11,7 +11,7 @@ class WeatherController extends Controller
 {
     public function places(Request $request, WeatherSource $weather)
     {
-        $name = trim((string) $request->query('q'));
+        $name = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $request->query('q'))) ?? '');
 
         return response()->json(mb_strlen($name) < 2 || mb_strlen($name) > 80 ? [] : $weather->suggest($name));
     }

@@ -26,7 +26,7 @@ abstract class TestCase extends BaseTestCase
         $days = range($midnight - 2 * 86400, $midnight + 6 * 86400, 86400);
 
         Http::fake([
-            'geocoding-api.open-meteo.com/v1/search*' => fn ($request) => Http::response(str_contains(urldecode($request->url()), 'Nowhere') ? [] : ['results' => [$place]]),
+            'geocoding-api.open-meteo.com/v1/search*' => fn ($request) => Http::response(str_contains(strtolower($request->url()), 'nowhere') ? [] : ['results' => [$place]]),
             'geocoding-api.open-meteo.com/v1/get*' => fn ($request) => Http::response([...$place, 'id' => (int) $request['id'], 'name' => 'City '.$request['id']]),
             'api.open-meteo.com/*' => Http::response([
                 'utc_offset_seconds' => 3600,
