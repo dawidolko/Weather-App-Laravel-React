@@ -27,6 +27,47 @@ class WeatherTest extends TestCase
         $this->assertSame(City::first()->id, $answer->json('city_db_id'));
     }
 
+    public function test_the_answer_has_the_coming_hours_and_days(): void
+    {
+        $this->fakeWeather();
+        $now = now()->startOfHour()->timestamp;
+
+        $answer = $this->getJson('/api/weather?q=Rzeszów')->assertOk()
+            ->assertJsonPath('yesterday', 4.7)->assertJsonCount(7, 'days')
+            ->assertJsonPath('hours.0.water', 0.5)->assertJsonPath('hours.0.chance', 70)->assertJsonPath('hours.0.gust', 6.1)->assertJsonPath('hours.0.icon', '10d')
+            ->assertJsonPath('days.0.min', -1.2)->assertJsonPath('days.0.max', 6.4)->assertJsonPath('days.0.water', 3.4)->assertJsonPath('days.0.description', 'light rain');
+        $this->assertGreaterThanOrEqual($now - 3600, $answer->json('hours.0.time'));
+        $this->assertSame(3600, $answer->json('hours.1.time') - $answer->json('hours.0.time'));
+        $this->assertSame(now()->startOfDay()->timestamp, $answer->json('days.0.time'));
+        $this->assertSame(29000, $answer->json('days.0.sunset') - $answer->json('days.0.sunrise'));
+    }
+
+    public function test_places_are_suggested_and_opened_by_their_id(): void
+    {
+        $this->fakeWeather();
+
+        $this->getJson('/api/places?q=Rzesz')->assertOk()
+            ->assertExactJson([['id' => 759734, 'name' => 'Rzeszów', 'state' => 'Subcarpathia', 'country' => 'PL']]);
+        $this->getJson('/api/places?q=rzesz')->assertOk()->assertJsonCount(1);
+        Http::assertSentCount(1);
+        $this->getJson('/api/places?q=R')->assertOk()->assertExactJson([]);
+        $this->getJson('/api/places?q=Nowhere')->assertOk()->assertExactJson([]);
+        $this->assertSame(0, City::count());
+
+        $this->getJson('/api/weather/city/759734')->assertOk()->assertJsonPath('id', 759734)->assertJsonPath('name', 'City 759734');
+        $this->getJson('/api/weather/city/abc')->assertNotFound();
+    }
+
+    public function test_a_weather_request_weighs_more_against_the_daily_limit(): void
+    {
+        $this->fakeWeather();
+        config(['services.weather.daily_limit' => 5]);
+
+        $this->getJson('/api/weather?q=Rzeszów')->assertOk();
+        $this->getJson('/api/places?q=London')->assertStatus(503);
+        Http::assertSentCount(2);
+    }
+
     public function test_answers_are_kept_and_the_history_grows_once_in_half_an_hour(): void
     {
         $this->fakeWeather();
@@ -82,6 +123,7 @@ class WeatherTest extends TestCase
             'api.openweathermap.org/data/2.5/forecast*' => Http::response(['list' => [[...$moment, 'dt' => 1, 'dt_txt' => '2026-12-25 12:00:00']]]),
         ]);
 
-        $this->getJson('/api/weather?q=London')->assertOk()->assertJsonPath('name', 'London')->assertJsonCount(1, 'list');
+        $this->getJson('/api/weather?q=London')->assertOk()->assertJsonPath('name', 'London')->assertJsonCount(1, 'list')
+            ->assertJsonCount(1, 'hours')->assertJsonPath('hours.0.temp', 5)->assertJsonPath('days.0.max', 5)->assertJsonPath('days.0.chance', null)->assertJsonPath('yesterday', null);
     }
 }

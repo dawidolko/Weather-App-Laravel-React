@@ -34,7 +34,7 @@ class City extends Model
 
     public function latestWeather()
     {
-        return $this->hasOne(WeatherData::class)->latest();
+        return $this->hasOne(WeatherData::class)->latestOfMany('forecast_time');
     }
 
     public static function fromReport(array $report): self

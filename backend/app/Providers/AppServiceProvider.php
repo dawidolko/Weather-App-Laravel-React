@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
         RateLimiter::for('demo-guests', fn (Request $request) => Limit::perDay(20)->by($request->ip())
             ->response(fn () => response()->json(['message' => 'Too many guest accounts from your network today. Come back tomorrow.'], 429)));
+        RateLimiter::for('places', fn (Request $request) => Limit::perMinute(90)->by($request->ip()));
         RateLimiter::for('weather', fn (Request $request) => [
             Limit::perMinute(40)->by('address:'.$request->ip()),
             ...($request->user() ? [Limit::perMinute(40)->by('user:'.$request->user()->id)] : []),

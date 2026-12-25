@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * service, whose ids are GeoNames ids, the same OpenWeather uses. Places are
  * kept in the cache for a day and the weather for half an hour; the weather at
  * a visitor's own position is never kept. Times are in the zone of the place.
+ * Open-Meteo counts a request with many variables as several, and so does the
+ * daily limit here.
  */
 class OpenMeteo implements WeatherSource
 {
@@ -21,6 +23,12 @@ class OpenMeteo implements WeatherSource
     private const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 
     private const HOURLY = 'temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code,is_day';
+
+    private const COMING = self::HOURLY.',precipitation,precipitation_probability,wind_gusts_10m';
+
+    private const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,uv_index_max';
+
+    private const WEIGHT = 4;
 
     private const CODES = [
         0 => ['Clear', 'clear sky', '01'],
@@ -68,6 +76,21 @@ class OpenMeteo implements WeatherSource
         return $place ? $this->report($place) : null;
     }
 
+    public function suggest(string $name): array
+    {
+        $places = $this->place(
+            'places:'.sha1(mb_strtolower($name)),
+            fn () => $this->get(self::PLACES.'search', ['name' => $name, 'count' => 6, 'language' => 'en', 'format' => 'json'])['results'] ?? null,
+        );
+
+        return array_map(fn (array $place) => [
+            'id' => $place['id'],
+            'name' => $place['name'],
+            'state' => $place['admin1'] ?? null,
+            'country' => $place['country'] ?? $place['country_code'] ?? null,
+        ], $places ?? []);
+    }
+
     public function byId(int $id): ?array
     {
         $place = $this->place('place:'.$id, fn () => $this->get(self::PLACES.'get', ['id' => $id, 'language' => 'en']));
@@ -106,13 +129,14 @@ class OpenMeteo implements WeatherSource
             'latitude' => round($lat, 2),
             'longitude' => round($lon, 2),
             'current' => self::HOURLY.',visibility,rain,snowfall',
-            'hourly' => self::HOURLY,
+            'hourly' => self::COMING,
+            'daily' => self::DAILY,
             'past_days' => 2,
-            'forecast_days' => 6,
+            'forecast_days' => 7,
             'wind_speed_unit' => 'ms',
             'timeformat' => 'unixtime',
             'timezone' => 'auto',
-        ]) ?? throw new WeatherUnavailable;
+        ], self::WEIGHT) ?? throw new WeatherUnavailable;
     }
 
     private function shape(array $weather, array $place): array
@@ -134,7 +158,80 @@ class OpenMeteo implements WeatherSource
             ...$this->moment($weather['current'], $weather['utc_offset_seconds']),
             'list' => array_slice(array_values(array_filter($steps, fn (array $step) => $step['dt'] > $now)), 0, 40),
             'past' => array_values(array_filter($steps, fn (array $step) => $step['dt'] <= $now)),
+            'yesterday' => $this->yesterday($weather),
+            'hours' => $this->hours($weather),
+            'days' => $this->days($weather),
         ];
+    }
+
+    /** The temperature at the same hour of the day before. */
+    private function yesterday(array $weather): ?float
+    {
+        $index = array_search(intdiv($weather['current']['time'], 3600) * 3600 - 86400, $weather['hourly']['time'], true);
+
+        return $index === false ? null : $weather['hourly']['temperature_2m'][$index];
+    }
+
+    private function hours(array $weather): array
+    {
+        $hourly = $weather['hourly'];
+        $hours = [];
+        foreach ($hourly['time'] as $index => $time) {
+            if ($time < $weather['current']['time'] - 3600 || $hourly['temperature_2m'][$index] === null) {
+                continue;
+            }
+            [$main, $description, $icon] = $this->code($hourly['weather_code'][$index]);
+            $hours[] = [
+                'time' => $time,
+                'temp' => $hourly['temperature_2m'][$index],
+                'feels' => $hourly['apparent_temperature'][$index],
+                'water' => $hourly['precipitation'][$index] ?? 0,
+                'chance' => $hourly['precipitation_probability'][$index] ?? null,
+                'clouds' => $hourly['cloud_cover'][$index],
+                'wind' => $hourly['wind_speed_10m'][$index],
+                'gust' => $hourly['wind_gusts_10m'][$index] ?? null,
+                'from' => $hourly['wind_direction_10m'][$index],
+                'main' => $main,
+                'description' => $description,
+                'icon' => $icon.($hourly['is_day'][$index] ? 'd' : 'n'),
+            ];
+        }
+
+        return $hours;
+    }
+
+    private function days(array $weather): array
+    {
+        $daily = $weather['daily'] ?? ['time' => []];
+        $days = [];
+        foreach ($daily['time'] as $index => $time) {
+            if ($time + 86400 <= $weather['current']['time'] || $daily['temperature_2m_max'][$index] === null) {
+                continue;
+            }
+            [$main, $description, $icon] = $this->code($daily['weather_code'][$index]);
+            $days[] = [
+                'time' => $time,
+                'min' => $daily['temperature_2m_min'][$index],
+                'max' => $daily['temperature_2m_max'][$index],
+                'water' => $daily['precipitation_sum'][$index] ?? 0,
+                'chance' => $daily['precipitation_probability_max'][$index] ?? null,
+                'wind' => $daily['wind_speed_10m_max'][$index],
+                'from' => $daily['wind_direction_10m_dominant'][$index] ?? null,
+                'uv' => $daily['uv_index_max'][$index] ?? null,
+                'sunrise' => $daily['sunrise'][$index] ?: null,
+                'sunset' => $daily['sunset'][$index] ?: null,
+                'main' => $main,
+                'description' => $description,
+                'icon' => $icon.'d',
+            ];
+        }
+
+        return $days;
+    }
+
+    private function code(?int $code): array
+    {
+        return self::CODES[$code] ?? ['Unknown', 'no description', '50'];
     }
 
     /** Every third hour of the hourly columns, as moments. */
@@ -152,7 +249,7 @@ class OpenMeteo implements WeatherSource
 
     private function moment(array $values, int $offset): array
     {
-        [$main, $description, $icon] = self::CODES[$values['weather_code']] ?? ['Unknown', 'no description', '50'];
+        [$main, $description, $icon] = $this->code($values['weather_code']);
 
         return [
             'dt' => $values['time'],
@@ -169,12 +266,12 @@ class OpenMeteo implements WeatherSource
         ];
     }
 
-    private function get(string $url, array $query): ?array
+    private function get(string $url, array $query, int $weight = 1): ?array
     {
         if (RateLimiter::tooManyAttempts('open-meteo', config('services.weather.daily_limit'))) {
             throw new WeatherUnavailable;
         }
-        RateLimiter::hit('open-meteo', 86400);
+        RateLimiter::increment('open-meteo', 86400, $weight);
 
         try {
             $response = Http::timeout(8)->get($url, $query);

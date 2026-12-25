@@ -20,6 +20,19 @@ class OpenWeather implements WeatherSource
         return $this->report(['q' => $name]);
     }
 
+    /** The geocoding service knows no ids, so these places are opened by their name and country. */
+    public function suggest(string $name): array
+    {
+        $places = $this->get('../../geo/1.0/direct', ['q' => $name, 'limit' => 5]) ?? [];
+
+        return array_map(fn (array $place) => [
+            'id' => null,
+            'name' => $place['name'],
+            'state' => $place['state'] ?? null,
+            'country' => $place['country'] ?? null,
+        ], $places);
+    }
+
     public function byId(int $id): ?array
     {
         return $this->report(['id' => $id]);
@@ -39,7 +52,57 @@ class OpenWeather implements WeatherSource
     {
         $report = $this->get('weather', $place);
 
-        return $report ? [...$report, 'list' => $this->forecast($report['coord']['lat'], $report['coord']['lon']), 'past' => []] : null;
+        if (! $report) {
+            return null;
+        }
+        $list = $this->forecast($report['coord']['lat'], $report['coord']['lon']);
+        $hours = array_map($this->hour(...), $list);
+
+        return [...$report, 'list' => $list, 'past' => [], 'yesterday' => null, 'hours' => $hours, 'days' => $this->days($hours, $report)];
+    }
+
+    private function hour(array $step): array
+    {
+        return [
+            'time' => $step['dt'],
+            'temp' => $step['main']['temp'],
+            'feels' => $step['main']['feels_like'],
+            'water' => ($step['rain']['3h'] ?? 0) + ($step['snow']['3h'] ?? 0),
+            'chance' => isset($step['pop']) ? (int) round($step['pop'] * 100) : null,
+            'clouds' => $step['clouds']['all'] ?? null,
+            'wind' => $step['wind']['speed'],
+            'gust' => $step['wind']['gust'] ?? null,
+            'from' => $step['wind']['deg'],
+            ...$step['weather'][0],
+        ];
+    }
+
+    /** The free plan has no days, so they are put together from the steps; only today's sunrise and sunset are known. */
+    private function days(array $hours, array $report): array
+    {
+        $offset = $report['timezone'] ?? 0;
+
+        return collect($hours)->groupBy(fn (array $hour) => intdiv($hour['time'] + $offset, 86400))->map(function ($steps, int $day) use ($offset, $report) {
+            $noon = $steps->sortBy(fn (array $step) => abs($step['time'] + $offset - $day * 86400 - 43200))->first();
+            $windy = $steps->sortByDesc('wind')->first();
+            $today = $day === intdiv(($report['dt'] ?? 0) + $offset, 86400);
+
+            return [
+                'time' => $day * 86400 - $offset,
+                'min' => $steps->min('temp'),
+                'max' => $steps->max('temp'),
+                'water' => round($steps->sum('water'), 1),
+                'chance' => $steps->max('chance'),
+                'wind' => $windy['wind'],
+                'from' => $windy['from'],
+                'uv' => null,
+                'sunrise' => $today ? $report['sys']['sunrise'] ?? null : null,
+                'sunset' => $today ? $report['sys']['sunset'] ?? null : null,
+                'main' => $noon['main'],
+                'description' => $noon['description'],
+                'icon' => substr($noon['icon'], 0, 2).'d',
+            ];
+        })->values()->all();
     }
 
     private function get(string $path, array $query): ?array

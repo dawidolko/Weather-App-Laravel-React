@@ -13,8 +13,11 @@ Route::middleware('throttle:sign-in')->group(function () {
     Route::post('/demo/login', [DemoController::class, 'login'])->middleware('throttle:demo-guests')->name('demo.login');
 });
 
+Route::get('/places', [WeatherController::class, 'places'])->middleware('throttle:places');
+
 Route::middleware('throttle:weather')->group(function () {
     Route::get('/weather', [WeatherController::class, 'searchCity']);
+    Route::get('/weather/city/{id}', [WeatherController::class, 'city'])->whereNumber('id');
     Route::get('/weather/forecast', [WeatherController::class, 'forecast']);
     Route::post('/weather/here', [WeatherController::class, 'here'])->name('weather.here');
 });

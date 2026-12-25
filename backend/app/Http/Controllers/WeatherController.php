@@ -6,9 +6,21 @@ use App\Models\City;
 use App\Weather\WeatherSource;
 use Illuminate\Http\Request;
 
-/** The weather of a city by its name, of the visitor's own position, and the forecast for a point. */
+/** Places for the search field, the weather of a city by its name or id, of the visitor's own position, and the forecast for a point. */
 class WeatherController extends Controller
 {
+    public function places(Request $request, WeatherSource $weather)
+    {
+        $name = trim((string) $request->query('q'));
+
+        return response()->json(mb_strlen($name) < 2 || mb_strlen($name) > 80 ? [] : $weather->suggest($name));
+    }
+
+    public function city(WeatherSource $weather, int $id)
+    {
+        return $this->answer($weather->byId($id), $weather);
+    }
+
     public function searchCity(Request $request, WeatherSource $weather)
     {
         $name = trim((string) $request->query('q'));
@@ -16,7 +28,11 @@ class WeatherController extends Controller
             return response()->json(['message' => 'Enter the name of a city.'], 400);
         }
 
-        $report = $weather->find($name);
+        return $this->answer($weather->find($name), $weather);
+    }
+
+    private function answer(?array $report, WeatherSource $weather)
+    {
         if (! $report) {
             return response()->json(['message' => 'City not found'], 404);
         }

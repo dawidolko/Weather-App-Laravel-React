@@ -51,7 +51,7 @@ class UserCityController extends Controller
 
     public function getUserCities(Request $request)
     {
-        return response()->json($request->user()->cities);
+        return response()->json($request->user()->cities()->with('latestWeather')->orderBy('name')->get());
     }
 
     public function updateWeatherData(Request $request, WeatherSource $weather)

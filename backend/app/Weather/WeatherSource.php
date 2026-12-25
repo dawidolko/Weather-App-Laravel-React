@@ -5,10 +5,12 @@ namespace App\Weather;
 /**
  * A weather service. Every method gives a report in the shape of the
  * OpenWeather "current weather" answer, because the pages read that shape, or
- * null when the place does not exist. Two keys are added: "list" is the
- * forecast in steps of three hours, "past" the last two days in the same steps
- * (empty where the service does not give them away). It throws
- * WeatherUnavailable when the service does not answer.
+ * null when the place does not exist. Added keys: "list" is the forecast in
+ * steps of three hours, "past" the last two days in the same steps (empty where
+ * the service does not give them away), "yesterday" the temperature a day ago,
+ * "hours" the coming hours as closely as the service has them and "days" the
+ * coming days. The water and the gusts of an hour belong to the time before it.
+ * WeatherUnavailable is thrown when the service does not answer.
  */
 interface WeatherSource
 {
@@ -16,6 +18,9 @@ interface WeatherSource
     public function credit(): array;
 
     public function find(string $name): ?array;
+
+    /** @return array<int, array{id: ?int, name: string, state: ?string, country: ?string}> places whose name begins like this */
+    public function suggest(string $name): array;
 
     public function byId(int $id): ?array;
 
