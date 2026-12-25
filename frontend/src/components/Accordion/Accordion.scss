@@ -24,13 +24,26 @@
     overflow: hidden;
   }
 
+  &__question {
+    margin: 0;
+  }
+
   &__box {
+    width: 100%;
+    border-radius: 0;
+    font-weight: inherit;
+    text-align: left;
+    color: inherit;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 1em;
     cursor: pointer;
     background-color: #d8d8d8cc;
+  }
+
+  &__box:hover {
+    background-color: #c8c8c8;
   }
 
   &__answer {

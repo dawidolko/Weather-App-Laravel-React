@@ -1,64 +1,43 @@
-import { useEffect, useState } from "react";
+/* Five days, each shown by the weather nearest to noon. */
 import PropTypes from "prop-types";
+import WeatherIcon from "../WeatherIcon/WeatherIcon";
 import "./product.scss";
 
-export default function ProductForecast({ weather }) {
-  const [forecast, setForecast] = useState([]);
+const fromNoon = (item) => Math.abs(Number(item.dt_txt.slice(11, 13)) - 12);
 
-  useEffect(() => {
-    async function fetchForecast() {
-      try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/weather/forecast?lat=${weather.coord.lat}&lon=${weather.coord.lon}`
-        );
-        if (!response.ok) throw new Error("Error fetching forecast data");
-        const data = await response.json();
-
-        const dailyForecast = {};
-        data.list.forEach((item) => {
-          const date = item.dt_txt.split(" ")[0];
-          if (!dailyForecast[date]) {
-            dailyForecast[date] = item;
-          }
-        });
-
-        setForecast(Object.values(dailyForecast).slice(0, 5));
-      } catch (err) {
-        console.error(err.message);
-      }
-    }
-    fetchForecast();
-  }, [weather]);
+export default function ProductForecast({ list }) {
+  const days = {};
+  list.forEach((item) => {
+    const date = item.dt_txt.slice(0, 10);
+    if (!days[date] || fromNoon(item) < fromNoon(days[date])) days[date] = item;
+  });
 
   return (
     <div className="product-forecast">
       <h3 className="forecast-title">5-Day Forecast</h3>
       <div className="forecast-container">
-        {forecast.map((day) => (
-          <div key={day.dt} className="forecast-card">
-            <p className="forecast-date">{day.dt_txt.split(" ")[0]}</p>
-            <div className="forecast-divider">
-              <img
-                src={`https://openweathermap.org/img/wn/${day.weather[0].icon}.png`}
-                alt={day.weather[0].description}
-                className="forecast-icon"
-              />
+        {Object.entries(days)
+          .slice(0, 5)
+          .map(([date, day]) => (
+            <div key={date} className="forecast-card">
+              <p className="forecast-date">{date}</p>
+              <div className="forecast-divider">
+                <WeatherIcon
+                  code={day.weather[0].icon}
+                  description=""
+                  className="forecast-icon"
+                />
+              </div>
+              <p className="forecast-temp">{Math.round(day.main.temp)}°C</p>
+              <p className="forecast-desc">{day.weather[0].description}</p>
+              <p className="forecast-wind">💨 {day.wind.speed} m/s</p>
             </div>
-            <p className="forecast-temp">{Math.round(day.main.temp)}°C</p>
-            <p className="forecast-desc">{day.weather[0].description}</p>
-            <p className="forecast-wind">💨 {day.wind.speed} m/s</p>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );
 }
 
 ProductForecast.propTypes = {
-  weather: PropTypes.shape({
-    coord: PropTypes.shape({
-      lat: PropTypes.number.isRequired,
-      lon: PropTypes.number.isRequired,
-    }).isRequired,
-  }).isRequired,
+  list: PropTypes.array.isRequired,
 };

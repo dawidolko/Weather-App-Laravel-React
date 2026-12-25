@@ -1,209 +1,145 @@
+/* The weather of a city by its name or, after a click, of the place where the visitor is. The position goes to the
+   server once, rounded to about a kilometre, and is kept nowhere. */
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { FaLocationArrow } from "react-icons/fa";
 import ProductCard from "./ProductCard";
 import SearchHistory from "./SearchHistory";
+import { api } from "../../api";
 import { useAuth } from "../../Context/AuthContext";
+import useNotice from "../../hooks/useNotice";
 import "./product.scss";
+
+const round = (degrees) => Math.round(degrees * 100) / 100;
+
+const position = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("This browser cannot tell the location."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        resolve({ lat: round(coords.latitude), lon: round(coords.longitude) }),
+      () => reject(new Error("The location is not available. Enter a city instead.")),
+      { timeout: 10000, maximumAge: 600000 }
+    );
+  });
 
 export default function ProductSearch() {
   const { user, token } = useAuth();
   const [query, setQuery] = useState("");
   const [weather, setWeather] = useState(null);
   const [error, setError] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [modal, setModal] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState([]);
+  const [notice, showNotice] = useNotice();
 
   useEffect(() => {
-    if (user && token) {
-      axios
-        .get("http://127.0.0.1:8000/api/user/cities", {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((response) => {
-          setHistory(response.data);
-        })
-        .catch((error) => {
-          console.error("Error fetching user's cities", error);
-        });
+    if (!user || !token) {
+      setSaved([]);
+      return;
     }
+    api("/user/cities", { token })
+      .then(setSaved)
+      .catch((err) => setError(err.message));
   }, [user, token]);
 
-  const fetchWeather = async (cityName) => {
-    const searchQuery = cityName || query;
-    if (!searchQuery) return;
-
+  const load = async (ask) => {
+    setLoading(true);
+    setError(null);
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/weather?q=${encodeURIComponent(searchQuery)}`
-      );
-      if (!response.ok) throw new Error("City not found");
-
-      const data = await response.json();
-      setWeather(data);
-      setError(null);
+      setWeather(await ask());
     } catch (err) {
       setError(err.message);
       setWeather(null);
     }
+    setLoading(false);
   };
 
-  /**
-   * Add a city to the profile
-   */
-  const handleAddToProfile = async () => {
-    if (!user || !token) {
-      setModal({
-        message: "You must be logged in to add a city!",
-        type: "error",
-      });
-      setTimeout(() => setModal(null), 3000);
+  const search = (name) =>
+    name.trim() && load(() => api(`/weather?q=${encodeURIComponent(name.trim())}`));
+
+  const searchHere = () =>
+    load(async () => api("/weather/here", { body: await position() }));
+
+  const change = async (path, id, message) => {
+    if (!token) {
+      showNotice("You must be logged in to save a city!", "error");
       return;
     }
-
-    const cityId = weather.id;
-
     try {
-      const response = await axios.post(
-        "http://127.0.0.1:8000/api/user/add-city",
-        { city_id: cityId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      if (
-        response.status === 200 &&
-        response.data.message === "City already added."
-      ) {
-        setModal({
-          message: "City already added. You cannot add the same city again.",
-          type: "error",
-        });
-        setTimeout(() => setModal(null), 3000);
-      } else if (response.status === 200) {
-        axios
-          .get("http://127.0.0.1:8000/api/user/cities", {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-          .then((res) => {
-            setHistory(res.data);
-            setModal({
-              message: "City added successfully. Check your saved cities.",
-              type: "success",
-            });
-            setTimeout(() => setModal(null), 3000);
-          });
-      }
-    } catch (error) {
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
-        setModal({
-          message: error.response.data.message,
-          type: "error",
-        });
-      } else {
-        setModal({
-          message: "Failed to add city. Please try again.",
-          type: "error",
-        });
-      }
-      setTimeout(() => setModal(null), 3000);
+      await api(path, { token, body: { city_id: id } });
+      setSaved(await api("/user/cities", { token }));
+      showNotice(message);
+    } catch (err) {
+      showNotice(err.message, "error");
     }
   };
 
-  const handleRemoveFromProfile = async (city) => {
-    if (!user || !token) {
-      setModal({
-        message: "You must be logged in to remove a city!",
-        type: "error",
-      });
-      setTimeout(() => setModal(null), 3000);
-      return;
-    }
-
-    const cityId = city.openweather_city_id || city.id;
-
-    try {
-      const response = await axios.post(
-        "http://127.0.0.1:8000/api/user/remove-city",
-        { city_id: cityId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.status === 200) {
-        axios
-          .get("http://127.0.0.1:8000/api/user/cities", {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-          .then((res) => {
-            setHistory(res.data);
-            setModal({
-              message:
-                "City removed successfully. Your saved cities list is updated.",
-              type: "success",
-            });
-            setTimeout(() => setModal(null), 3000);
-          });
-      }
-    } catch (error) {
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
-        setModal({
-          message: error.response.data.message,
-          type: "error",
-        });
-      } else {
-        setModal({
-          message: "Failed to remove city. Please try again.",
-          type: "error",
-        });
-      }
-      setTimeout(() => setModal(null), 3000);
-    }
-  };
+  const add = (id) =>
+    change("/user/add-city", id, "City added successfully. Check your saved cities.");
+  const remove = (id) =>
+    change("/user/remove-city", id, "City removed successfully. Your saved cities list is updated.");
 
   return (
     <div className="weather-container">
-      {user && history.length > 0 && (
+      {user && saved.length > 0 && (
         <SearchHistory
-          history={history}
-          onSelectCity={(cityName) => fetchWeather(cityName)}
-          onRemoveCity={handleRemoveFromProfile}
+          history={saved}
+          onSelectCity={search}
+          onRemoveCity={(city) => remove(city.openweather_city_id)}
         />
       )}
 
       <div className="product-search">
         <h2 className="weather__title">Check Weather</h2>
-        <div className="search-bar">
+        <form
+          className="search-bar"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search(query);
+          }}>
           <input
             type="text"
             placeholder="Enter city name..."
+            aria-label="City name"
+            maxLength={80}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button onClick={() => fetchWeather()}>&#128269;</button>
-        </div>
+          <button type="submit" aria-label="Search" disabled={loading}>
+            &#128269;
+          </button>
+        </form>
+        <button
+          type="button"
+          className="here-button"
+          onClick={searchHere}
+          disabled={loading}>
+          <FaLocationArrow aria-hidden="true" /> Use my location
+        </button>
+        <p className="here-note">
+          The browser asks you first. Your location is not saved.
+        </p>
 
-        {error && <p className="error-message">{error}</p>}
-        {weather && (
+        <div aria-live="polite">
+          {loading && <p>Loading...</p>}
+          {error && <p className="error-message">{error}</p>}
+        </div>
+        {weather && !loading && (
           <ProductCard
+            key={weather.id ?? "here"}
             weather={weather}
-            added={history.some(
+            added={saved.some(
               (city) => Number(city.openweather_city_id) === weather.id
             )}
-            handleAddToProfile={handleAddToProfile}
-            handleRemoveFromProfile={() => handleRemoveFromProfile(weather)}
+            onAdd={weather.id ? () => add(weather.id) : null}
+            onRemove={() => remove(weather.id)}
           />
         )}
       </div>
-      {modal && (
-        <div className={`modal ${modal.type}`}>
-          <p>{modal.message}</p>
-        </div>
-      )}
+      {notice}
     </div>
   );
 }

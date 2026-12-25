@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('city_id')
-                  ->constrained('cities')
-                  ->onDelete('cascade');
+                ->constrained('cities')
+                ->onDelete('cascade');
 
             $table->timestamp('forecast_time')->nullable();
 
@@ -21,10 +21,10 @@ return new class extends Migration
             $table->float('feels_like')->nullable();
             $table->integer('pressure')->nullable();
             $table->integer('humidity')->nullable();
-            $table->integer('clouds')->nullable(); 
+            $table->integer('clouds')->nullable();
             $table->float('wind_speed')->nullable();
             $table->float('wind_deg')->nullable();
-            $table->integer('visibility')->nullable(); 
+            $table->integer('visibility')->nullable();
             $table->float('rain')->nullable();
             $table->float('snow')->nullable();
             $table->string('weather_main', 50)->nullable();

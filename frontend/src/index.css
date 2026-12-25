@@ -87,6 +87,42 @@ button:hover {
   background-color: #005fa3;
 }
 
+:focus-visible {
+  outline: 3px solid #0077cc;
+  outline-offset: 2px;
+}
+
+.navbar :focus-visible,
+.footer :focus-visible,
+.mainBackground :focus-visible {
+  outline-color: #ffd54a;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  padding: 1rem 1.5rem;
+  color: #000;
+  background: #ffd54a;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skip-link:focus {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 ul {
   list-style: none;
   padding-left: 1rem;

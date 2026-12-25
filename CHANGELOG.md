@@ -4,6 +4,28 @@ What changed for the people who use the project. Versions follow [SemVer](https:
 
 ## Unreleased
 
+### Added
+- Weather from Open-Meteo, which needs no key. OpenWeather is used when `OPENWEATHER_API_KEY` is set.
+- A button that shows the weather where you are. The location is asked for after a click and saved nowhere.
+- The source of the data next to the weather.
+- Public demo in one container (`deploy/`): a guest account at one click, no personal data, emptied every night.
+- Tests for the weather, the accounts, the saved cities and the demo.
+
+### Changed
+- Weather icons are drawn by the application. The browser no longer asks openweathermap.org for them.
+- The pages call the API on their own address, or on the one in `VITE_API_URL`.
+- The five-day forecast shows the weather around noon, not at midnight.
+- A reading is saved at most once in half an hour, and opening the history of a city asks for a new one.
+- Sign-in attempts are limited, and logging out ends only the current session.
+
+### Removed
+- The OpenWeather key from the Docker files. Set your own.
+
+### Fixed
+- A wrong password looked like a successful login.
+- On a phone the title of the home page did not appear.
+- Menu, slider arrows, questions and saved cities work with the keyboard, and page titles are readable on dark pictures.
+
 ## 1.1 (2026-12-07)
 
 The weather app moves its backend to Laravel 12, drops unused react-scripts and gets the shared accessibility panel.

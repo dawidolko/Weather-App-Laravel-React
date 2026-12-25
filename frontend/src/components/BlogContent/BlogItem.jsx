@@ -13,7 +13,7 @@ const BlogItem = ({
   return (
     <div className="blog__box">
       <div className="blog__overflow">
-        <img src={img} alt={alt} className="blog__img" />
+        <img src={img} alt={alt} className="blog__img" loading="lazy" />
       </div>
       <div className="blog__content">
         <div className="blog__icons">

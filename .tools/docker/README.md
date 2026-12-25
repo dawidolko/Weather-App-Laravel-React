@@ -291,11 +291,11 @@ npm run preview
 
 ## 🔑 OpenWeather API Configuration
 
-The application uses OpenWeather API key. If you want to use your own:
+Without a key the weather comes from Open-Meteo. To use OpenWeather instead:
 
 1. Create account at [OpenWeatherMap.org](https://openweathermap.org/)
 2. Generate free API key
-3. **Docker:** Edit `OPENWEATHER_API_KEY` in [.tools/docker/docker-compose.yml](.tools/docker/docker-compose.yml)
+3. **Docker:** set `OPENWEATHER_API_KEY` in the `.env` file next to `docker-compose.yml`
 4. **Local installation:** Edit `OPENWEATHER_API_KEY` in `backend/.env`
 
 ---

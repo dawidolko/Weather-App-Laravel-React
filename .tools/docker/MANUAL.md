@@ -215,7 +215,7 @@ DB_DATABASE=weather_app
 DB_USERNAME=weather_user
 DB_PASSWORD=weather_password
 
-OPENWEATHER_API_KEY=a0aca8a89948154a4182dcecc780b513
+OPENWEATHER_API_KEY=your_api_key
 ```
 
 ```bash

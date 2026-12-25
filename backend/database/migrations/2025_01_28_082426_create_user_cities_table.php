@@ -10,14 +10,14 @@ return new class extends Migration
     {
         Schema::create('user_cities', function (Blueprint $table) {
             $table->id();
-            
+
             $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->onDelete('cascade');
+                ->constrained('users')
+                ->onDelete('cascade');
 
             $table->foreignId('city_id')
-                  ->constrained('cities')
-                  ->onDelete('cascade');
+                ->constrained('cities')
+                ->onDelete('cascade');
 
             $table->timestamps();
 

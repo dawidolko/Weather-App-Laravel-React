@@ -2,6 +2,8 @@ import "./Navbar.scss";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../Context/AuthContext";
+import useNotice from "../../hooks/useNotice";
+import { api, DEMO } from "../../api";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { AiOutlineClose } from "react-icons/ai";
 import { FaUser } from "react-icons/fa";
@@ -10,9 +12,8 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [navBgc, setNavBgc] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
-  const [modalType, setModalType] = useState("");
-  const { user, token, logout } = useAuth();
+  const { user, token, signOut } = useAuth();
+  const [notice, showNotice] = useNotice();
   const navigate = useNavigate();
 
   const handleClick = () => {
@@ -21,38 +22,17 @@ const Navbar = () => {
 
   const closeNav = () => {
     setIsOpen(false);
+    setDropdownOpen(false);
   };
 
-  const toggleDropdown = () => {
-    setDropdownOpen(!dropdownOpen);
-  };
 
-  async function handleLogout(e) {
-    e.preventDefault();
-    try {
-      const res = await fetch("/api/logout", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        logout();
-        setModalMessage("Logged out successfully!");
-        setModalType("success");
-        setTimeout(() => {
-          setModalMessage("");
-          navigate("/");
-        }, 2000);
-      } else {
-        setModalMessage("Logout failed!");
-        setModalType("error");
-        setTimeout(() => setModalMessage(""), 2000);
-      }
-    } catch (error) {
-      setModalMessage("Logout failed!");
-      setModalType("error");
-      setTimeout(() => setModalMessage(""), 2000);
-    }
-  }
+  const handleLogout = () => {
+    api("/logout", { token, body: {} }).catch(() => {});
+    signOut();
+    closeNav();
+    showNotice("Logged out successfully!");
+    navigate("/");
+  };
 
   useEffect(() => {
     const changeBgc = () => {
@@ -103,10 +83,15 @@ const Navbar = () => {
               {user ? (
                 <div
                   className="navbar__user"
-                  onMouseEnter={toggleDropdown}
-                  onMouseLeave={toggleDropdown}>
-                  <FaUser className="navbar__user-icon" />
-                  <span className="navbar__welcome">Welcome, {user.name}!</span>
+                  onMouseEnter={() => setDropdownOpen(true)}
+                  onMouseLeave={() => setDropdownOpen(false)}>
+                  <button
+                    className="navbar__user-button"
+                    aria-expanded={dropdownOpen}
+                    onClick={() => setDropdownOpen(true)}>
+                    <FaUser className="navbar__user-icon" aria-hidden="true" />
+                    <span className="navbar__welcome">Welcome, {user.name}!</span>
+                  </button>
                   {dropdownOpen && (
                     <div className="navbar__dropdown">
                       <NavLink
@@ -115,14 +100,14 @@ const Navbar = () => {
                         onClick={closeNav}>
                         My Cities List
                       </NavLink>
-                      <div>
+                      {!DEMO && (
                         <NavLink
                           className="navbar__dropdown-item"
                           to="/settings"
                           onClick={closeNav}>
                           Account Settings
                         </NavLink>
-                      </div>
+                      )}
                       <button
                         className="navbar__dropdown-item logout"
                         onClick={handleLogout}>
@@ -132,23 +117,27 @@ const Navbar = () => {
                   )}
                 </div>
               ) : (
-                <NavLink className="navbar__user-icon-link" to="/login">
-                  <FaUser className="navbar__user-icon" />
+                <NavLink
+                  className="navbar__user-icon-link"
+                  to="/login"
+                  aria-label="Login"
+                  onClick={closeNav}>
+                  <FaUser className="navbar__user-icon" aria-hidden="true" />
                 </NavLink>
               )}
             </li>
           </ul>
 
-          <div className="navbar__hamburger" onClick={handleClick}>
+          <button
+            className="navbar__hamburger"
+            aria-label="Menu"
+            aria-expanded={isOpen}
+            onClick={handleClick}>
             {isOpen ? <AiOutlineClose /> : <GiHamburgerMenu />}
-          </div>
+          </button>
         </div>
       </nav>
-      {modalMessage && (
-        <div className={`modal ${modalType}`}>
-          <p>{modalMessage}</p>
-        </div>
-      )}
+      {notice}
     </>
   );
 };

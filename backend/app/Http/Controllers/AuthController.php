@@ -5,78 +5,57 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
+/** Accounts: registration, signing in and out with an API token, and the name and password of the user. */
 class AuthController extends Controller
 {
     public function register(Request $request)
     {
-        $fields = $request->validate([
-            'name'     => 'required|max:255',
-            'email'    => 'required|email|unique:users',
-            'password' => 'required|confirmed'
-        ]);
+        $user = User::create($request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users',
+            'password' => 'required|string|confirmed|min:6',
+        ]));
 
-        $user = User::create($fields);
-
-        $token = $user->createToken($request->name);
-
-        return [
-            'user'  => $user,
-            'token' => $token->plainTextToken
-        ];
+        return $this->signedIn($user);
     }
 
     public function login(Request $request)
     {
-        $request->validate([
-            'email'    => 'required|email|exists:users',
-            'password' => 'required'
+        $fields = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
         ]);
+        $user = User::where('email', $fields['email'])->first();
 
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return [
-                'errors' => [
-                    'email' => ['The provided credentials are incorrect.']
-                ]
-            ];
+        if (! $user || ! Hash::check($fields['password'], $user->password)) {
+            throw ValidationException::withMessages(['email' => 'The provided credentials are incorrect.']);
         }
 
-        $token = $user->createToken($user->name);
-
-        return [
-            'user'  => $user,
-            'token' => $token->plainTextToken
-        ];
+        return $this->signedIn($user);
     }
 
     public function logout(Request $request)
     {
-        $request->user()->tokens()->delete();
+        $request->user()->currentAccessToken()->delete();
 
-        return [
-            'message' => 'You are logged out.'
-        ];
+        return ['message' => 'You are logged out.'];
     }
 
     public function updateUser(Request $request)
     {
-        $user = $request->user();
-
-        $validatedData = $request->validate([
-            'name'     => 'required|max:255',
-            'password' => 'nullable|confirmed|min:6'
+        $fields = $request->validate([
+            'name' => 'required|string|max:255',
+            'password' => 'nullable|string|confirmed|min:6',
         ]);
+        $request->user()->update(array_filter($fields));
 
-        $user->name = $validatedData['name'];
+        return response()->json(['user' => $request->user()]);
+    }
 
-        if (!empty($validatedData['password'])) {
-            $user->password = Hash::make($validatedData['password']);
-        }
-
-        $user->save();
-
-        return response()->json(['user' => $user]);
+    private function signedIn(User $user): array
+    {
+        return ['user' => $user, 'token' => $user->createToken('web')->plainTextToken];
     }
 }

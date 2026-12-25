@@ -35,7 +35,7 @@
   }
 
   &__title {
-    color: $main;
+    color: $mainOnDark;
     font-size: 2rem;
   }
 
@@ -63,7 +63,7 @@
   }
 
   &__logo-name {
-    color: $main;
+    color: $mainOnDark;
     font-weight: 500;
   }
 
@@ -110,7 +110,7 @@
       transition: color 0.3s ease;
 
       &:hover {
-        color: $main;
+        color: $mainOnDark;
       }
     }
 

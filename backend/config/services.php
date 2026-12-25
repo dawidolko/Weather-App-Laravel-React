@@ -3,6 +3,16 @@
 return [
 
     /*
+     * Where the weather comes from: "openweather" needs a free key of OpenWeather, "open-meteo" needs nothing. Without
+     * WEATHER_PROVIDER a key decides. The daily limit keeps Open-Meteo inside its free, non-commercial use.
+     */
+    'weather' => [
+        'provider' => env('WEATHER_PROVIDER') ?: (env('OPENWEATHER_API_KEY') ? 'openweather' : 'open-meteo'),
+        'key' => env('OPENWEATHER_API_KEY'),
+        'daily_limit' => (int) env('WEATHER_DAILY_LIMIT', 8000),
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------

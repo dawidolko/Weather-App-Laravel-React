@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+/* The temperature of the next 24 hours, a point every three hours. */
 import PropTypes from "prop-types";
 import {
   LineChart,
@@ -9,36 +9,18 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-export default function ProductChart({ weather }) {
-  const [forecast, setForecast] = useState([]);
-
-  useEffect(() => {
-    async function fetchForecast() {
-      try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/weather/forecast?lat=${weather.coord.lat}&lon=${weather.coord.lon}`
-        );
-        if (!response.ok) throw new Error("Error fetching forecast data");
-        const data = await response.json();
-        // Get only the next few measurements (e.g. 8 measurements taken every 3 hours)
-        const formattedData = data.list.slice(0, 8).map((item) => ({
-          time: item.dt_txt.split(" ")[1].substring(0, 5),
-          temp: Math.round(item.main.temp),
-        }));
-        setForecast(formattedData);
-      } catch (error) {
-        console.error(error.message);
-      }
-    }
-    fetchForecast();
-  }, [weather]);
+export default function ProductChart({ list }) {
+  const points = list.slice(0, 8).map((item) => ({
+    time: item.dt_txt.slice(11, 16),
+    temp: Math.round(item.main.temp),
+  }));
 
   return (
     <ResponsiveContainer width="100%" height={200}>
-      <LineChart data={forecast}>
+      <LineChart data={points} margin={{ left: 0, right: 20 }}>
         <XAxis dataKey="time" />
-        <YAxis />
-        <Tooltip />
+        <YAxis unit="°" width={45} domain={["dataMin - 1", "dataMax + 1"]} allowDecimals={false} />
+        <Tooltip formatter={(value) => [`${value}°C`, "Temperature"]} />
         <Line type="monotone" dataKey="temp" stroke="#007bff" />
       </LineChart>
     </ResponsiveContainer>
@@ -46,10 +28,5 @@ export default function ProductChart({ weather }) {
 }
 
 ProductChart.propTypes = {
-  weather: PropTypes.shape({
-    coord: PropTypes.shape({
-      lat: PropTypes.number.isRequired,
-      lon: PropTypes.number.isRequired,
-    }).isRequired,
-  }).isRequired,
+  list: PropTypes.array.isRequired,
 };

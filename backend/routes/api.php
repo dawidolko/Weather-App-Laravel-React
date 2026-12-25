@@ -1,31 +1,31 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\UserCityController;
 use App\Http\Controllers\WeatherController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-Route::post('/user/update', [AuthController::class, 'updateUser'])->middleware('auth:sanctum');
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/user/add-city', [UserCityController::class, 'addCity']);
-    Route::post('/user/remove-city', [UserCityController::class, 'removeCity']);
-    Route::get('/user/cities', [UserCityController::class, 'getUserCities']);
-    Route::get('/user/update-weather', [UserCityController::class, 'updateWeatherData']);
-    Route::get('/city-history/{cityId}', [UserCityController::class, 'getCityHistory']);
+Route::middleware('throttle:sign-in')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/demo/login', [DemoController::class, 'login'])->name('demo.login');
 });
 
-/*
- * Endpoint for searching the current weather
- */
-Route::get('/weather', [WeatherController::class, 'searchCity']);
+Route::middleware('throttle:weather')->group(function () {
+    Route::get('/weather', [WeatherController::class, 'searchCity']);
+    Route::get('/weather/forecast', [WeatherController::class, 'forecast']);
+    Route::post('/weather/here', [WeatherController::class, 'here'])->name('weather.here');
+});
 
-Route::get('/weather/forecast', [WeatherController::class, 'forecast']);
+Route::middleware(['auth:sanctum', 'throttle:weather'])->group(function () {
+    Route::get('/user', fn (Request $request) => $request->user());
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/user/update', [AuthController::class, 'updateUser']);
+    Route::post('/user/add-city', [UserCityController::class, 'addCity'])->name('cities.add');
+    Route::post('/user/remove-city', [UserCityController::class, 'removeCity'])->name('cities.remove');
+    Route::get('/user/cities', [UserCityController::class, 'getUserCities']);
+    Route::get('/user/update-weather', [UserCityController::class, 'updateWeatherData']);
+    Route::get('/city-history/{cityId}', [UserCityController::class, 'getCityHistory'])->whereNumber('cityId');
+});

@@ -22,12 +22,15 @@ const Accordion = () => {
         <h2 className="accordion__title">Frequently Asked Questions</h2>
         {accordionData.map((q, index) => (
           <div key={index} className="accordion__item">
-            <div
-              className="accordion__box"
-              onClick={() => toggleAccordion(index)}>
-              <h3 className="accordion__question">{q.question}</h3>
-              {activeIndex === index ? <AiOutlineMinus /> : <AiOutlinePlus />}
-            </div>
+            <h3 className="accordion__question">
+              <button
+                className="accordion__box"
+                aria-expanded={activeIndex === index}
+                onClick={() => toggleAccordion(index)}>
+                {q.question}
+                {activeIndex === index ? <AiOutlineMinus /> : <AiOutlinePlus />}
+              </button>
+            </h3>
             {activeIndex === index && (
               <div className="accordion__answer">{q.answer}</div>
             )}
