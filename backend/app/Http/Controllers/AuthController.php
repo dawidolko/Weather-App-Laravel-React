@@ -48,15 +48,24 @@ class AuthController extends Controller
         return ['message' => 'You are logged out.'];
     }
 
+    /**
+     * Laravel counts a value of spaces as absent and skips every rule of it, so
+     * such a password is refused here.
+     */
     public function updateUser(Request $request)
     {
+        $password = $request->input('password');
+        if (is_string($password) && $password !== '' && trim($password) === '') {
+            throw ValidationException::withMessages(['password' => 'The password cannot be made of spaces only.']);
+        }
+
         $fields = $request->validate([
             'name' => 'required|string|max:255',
             'password' => 'nullable|string|confirmed|min:6',
             'current_password' => 'nullable|required_with:password|string|current_password:sanctum',
         ]);
         $user = $request->user();
-        $user->update(array_filter(Arr::only($fields, ['name', 'password'])));
+        $user->update(Arr::only($fields, isset($fields['password'], $fields['current_password']) ? ['name', 'password'] : ['name']));
         if ($user->wasChanged('password')) {
             $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
         }

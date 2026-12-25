@@ -19,6 +19,7 @@ What changed for the people who use the project. Versions follow [SemVer](https:
 - Sign-in attempts are limited, and logging out ends only the current session.
 - A new password needs the current one and ends every other session. A session lasts 30 days.
 - Requests are counted per account and per address, and one address can open 20 guest accounts a day in the demo.
+- A new password made of spaces only is refused. It was saved without asking for the current one.
 
 ### Removed
 - The OpenWeather key from the Docker files. Set your own.

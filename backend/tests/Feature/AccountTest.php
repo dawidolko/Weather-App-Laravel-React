@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -79,5 +80,22 @@ class AccountTest extends TestCase
         $this->travel(2)->days();
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/user')->assertUnauthorized();
+    }
+
+    public function test_a_password_of_spaces_is_refused_and_changes_nothing(): void
+    {
+        $user = User::factory()->create();
+        $this->withToken($user->createToken('web')->plainTextToken)->withoutMiddleware(ThrottleRequests::class);
+
+        foreach ([' ', '        ', [' '], ['another-one'], []] as $password) {
+            foreach ([[], ['current_password' => null], ['current_password' => 'password']] as $current) {
+                $this->postJson('/api/user/update', ['name' => 'New', 'password' => $password, 'password_confirmation' => $password, ...$current]);
+                $this->assertTrue(Hash::check('password', $user->refresh()->password), json_encode([$password, $current]));
+            }
+        }
+
+        $this->postJson('/api/user/update', ['name' => 'New', 'password' => '        ', 'password_confirmation' => '        '])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->postJson('/api/user/update', ['name' => 'Only the name', 'password' => '', 'password_confirmation' => ''])->assertOk();
     }
 }
