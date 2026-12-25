@@ -4,10 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-/** Accounts: registration, signing in and out with an API token, and the name and password of the user. */
+/**
+ * Accounts: registration, signing in and out with an API token of 30 days, and
+ * the name and password of the user. A new password needs the current one and
+ * ends every other session.
+ */
 class AuthController extends Controller
 {
     public function register(Request $request)
@@ -48,14 +53,19 @@ class AuthController extends Controller
         $fields = $request->validate([
             'name' => 'required|string|max:255',
             'password' => 'nullable|string|confirmed|min:6',
+            'current_password' => 'nullable|required_with:password|string|current_password:sanctum',
         ]);
-        $request->user()->update(array_filter($fields));
+        $user = $request->user();
+        $user->update(array_filter(Arr::only($fields, ['name', 'password'])));
+        if ($user->wasChanged('password')) {
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+        }
 
-        return response()->json(['user' => $request->user()]);
+        return response()->json(['user' => $user]);
     }
 
     private function signedIn(User $user): array
     {
-        return ['user' => $user, 'token' => $user->createToken('web')->plainTextToken];
+        return ['user' => $user, 'token' => $user->createToken('web', ['*'], now()->addDays(30))->plainTextToken];
     }
 }

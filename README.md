@@ -56,7 +56,7 @@ That is the whole idea of the project. The browser never meets the weather servi
 | `POST` | `/api/register`            | —       | Create an account.                       |
 | `POST` | `/api/login`               | —       | Issue a Sanctum token.                   |
 | `POST` | `/api/logout`              | sanctum | Revoke the current token.                |
-| `POST` | `/api/user/update`         | sanctum | Change the account details.              |
+| `POST` | `/api/user/update`         | sanctum | Change the account; a new password needs `current_password`. |
 | `GET`  | `/api/user/cities`         | sanctum | The cities this user tracks.             |
 | `POST` | `/api/user/add-city`       | sanctum | Start tracking a city.                   |
 | `POST` | `/api/user/remove-city`    | sanctum | Stop tracking it.                        |

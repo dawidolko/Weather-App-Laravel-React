@@ -38,7 +38,7 @@ sudo deploy/release.sh origin/main
 
 `DEMO_MODE=true` turns on `App\Http\Middleware\DemoMode` (settings in `backend/config/demo.php`), and the pages are built with `VITE_DEMO=true`:
 
-- Registration, signing in with an address and the account settings are off. One button makes a guest with three cities.
+- Registration, signing in with an address and the account settings are off. One button makes a guest with three cities, at most 20 a day from one address.
 - The only things a visitor can store are the ids of up to ten cities, until the next night.
 - The invented team, reviews, statistics, partner logos and contact details are left out of the build.
 - The weather comes from Open-Meteo, free for non-commercial use up to 10 000 requests a day. Answers are kept for half an hour, places for a day, and after 8000 requests in a day the demo stops asking (`WEATHER_DAILY_LIMIT`).

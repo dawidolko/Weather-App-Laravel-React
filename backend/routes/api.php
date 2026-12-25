@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:sign-in')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/demo/login', [DemoController::class, 'login'])->name('demo.login');
+    Route::post('/demo/login', [DemoController::class, 'login'])->middleware('throttle:demo-guests')->name('demo.login');
 });
 
 Route::middleware('throttle:weather')->group(function () {
@@ -22,7 +22,7 @@ Route::middleware('throttle:weather')->group(function () {
 Route::middleware(['auth:sanctum', 'throttle:weather'])->group(function () {
     Route::get('/user', fn (Request $request) => $request->user());
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::post('/user/update', [AuthController::class, 'updateUser']);
+    Route::post('/user/update', [AuthController::class, 'updateUser'])->middleware('throttle:sign-in');
     Route::post('/user/add-city', [UserCityController::class, 'addCity'])->name('cities.add');
     Route::post('/user/remove-city', [UserCityController::class, 'removeCity'])->name('cities.remove');
     Route::get('/user/cities', [UserCityController::class, 'getUserCities']);

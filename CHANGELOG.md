@@ -17,6 +17,8 @@ What changed for the people who use the project. Versions follow [SemVer](https:
 - The five-day forecast shows the weather around noon, not at midnight.
 - A reading is saved at most once in half an hour, and opening the history of a city asks for a new one.
 - Sign-in attempts are limited, and logging out ends only the current session.
+- A new password needs the current one and ends every other session. A session lasts 30 days.
+- Requests are counted per account and per address, and one address can open 20 guest accounts a day in the demo.
 
 ### Removed
 - The OpenWeather key from the Docker files. Set your own.

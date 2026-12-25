@@ -4,6 +4,7 @@ import { api } from "../../api";
 
 const fields = [
   { name: "name", label: "New Name", type: "text", autoComplete: "name", required: true },
+  { name: "current_password", label: "Current Password (only for a new password)", type: "password", autoComplete: "current-password" },
   { name: "password", label: "New Password", type: "password", autoComplete: "new-password", minLength: 6 },
   { name: "password_confirmation", label: "Confirm New Password", type: "password", autoComplete: "new-password" },
 ];

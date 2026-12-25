@@ -46,6 +46,33 @@ class DemoModeTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
+    public function test_a_new_guest_brings_no_new_quota_to_an_address(): void
+    {
+        config(['demo.enabled' => true]);
+        $this->fakeWeather();
+        foreach (range(1, 40) as $call) {
+            $this->actingAs(User::factory()->create())->getJson('/api/user/cities')->assertOk();
+        }
+
+        $this->actingAs(User::factory()->create())->getJson('/api/user/cities')->assertTooManyRequests();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/api/user/cities')->assertOk();
+    }
+
+    public function test_an_address_opens_twenty_guest_accounts_a_day(): void
+    {
+        config(['demo.enabled' => true]);
+        $this->fakeWeather();
+        foreach (range(1, 20) as $guest) {
+            $this->postJson('/api/demo/login')->assertOk();
+            $this->travel(1)->minutes();
+        }
+
+        $this->postJson('/api/demo/login')->assertTooManyRequests()->assertJsonPath('message', 'Too many guest accounts from your network today. Come back tomorrow.');
+        $this->assertSame(20, User::count());
+        $this->travel(1)->days();
+        $this->postJson('/api/demo/login')->assertOk();
+    }
+
     public function test_the_demo_sign_in_does_not_exist_outside_the_demo(): void
     {
         $this->postJson('/api/demo/login')->assertNotFound();

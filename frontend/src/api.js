@@ -25,7 +25,7 @@ export async function api(path, { token, body } = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(response.status === 429 ? "Too many requests. Wait a minute and try again." : data.message, data.errors, response.status);
+    throw new ApiError(data.message === "Too Many Attempts." ? "Too many requests. Wait a minute and try again." : data.message, data.errors, response.status);
   }
   return data;
 }
