@@ -1,9 +1,5 @@
 <p align="center">
-  <a href="https://weather.dawidolko.pl/"><img src="docs/readme/share-banner.jpg" alt="Weather App: the weather in Lublin with the temperature of the next hours, above a band with the name and weather.dawidolko.pl" width="100%"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/dawidolko/Weather-App-Laravel-React"><img src="docs/readme/banner.webp" alt="Weather App banner: current weather and the temperature chart for a Polish city" width="100%"></a>
+  <a href="https://weather.dawidolko.pl/"><img src="docs/readme/share-banner.jpg" alt="WeatherApp: the weather in Warsaw now, with a photo of a sky like it, above a band with the name and weather.dawidolko.pl" width="100%"></a>
 </p>
 
 # Weather App
