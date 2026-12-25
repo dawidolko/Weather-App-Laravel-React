@@ -42,7 +42,7 @@ class ResetDemo extends Command
 
         $used = array_map(Budget::used(...), [Budget::WEATHER => Budget::WEATHER, Budget::PLACES => Budget::PLACES]);
         Artisan::call('cache:clear', [], $this->output);
-        array_walk($used, fn (int $amount, string $kind) => Budget::add($kind, $amount));
+        array_walk($used, fn (int $amount, string $kind) => Budget::restore($kind, $amount));
         $this->info('The demo is empty again.');
 
         return self::SUCCESS;

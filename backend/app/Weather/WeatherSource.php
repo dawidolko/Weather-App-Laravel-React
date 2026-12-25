@@ -9,7 +9,8 @@ namespace App\Weather;
  * steps of three hours, "past" the last two days in the same steps (empty where
  * the service does not give them away), "yesterday" the temperature a day ago,
  * "hours" the coming hours as closely as the service has them and "days" the
- * coming days. The water and the gusts of an hour belong to the time before it.
+ * coming days, "stale" says that the service is silent and this is its last
+ * answer. The water and the gusts of an hour belong to the time before it.
  * WeatherUnavailable is thrown when the service does not answer.
  */
 interface WeatherSource

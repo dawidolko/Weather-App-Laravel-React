@@ -20,7 +20,7 @@ class ResetDemoTest extends TestCase
         DB::purge('sqlite');
         $this->artisan('migrate', ['--force' => true]);
         User::factory()->create();
-        Budget::add(Budget::PLACES, 7);
+        Budget::restore(Budget::PLACES, 7);
         Cache::put('weather:1:1', 'old');
 
         $this->artisan('app:reset-demo')->assertSuccessful();

@@ -50,9 +50,12 @@ class City extends Model
         ]);
     }
 
-    /** Keeps the current weather, at most once in half an hour. */
+    /** Keeps the current weather, at most once in half an hour. An old answer of a silent service is no reading. */
     public function remember(array $report, bool $always = false): void
     {
+        if ($report['stale'] ?? false) {
+            return;
+        }
         if ($always || ! $this->weatherData()->where('forecast_time', '>', now()->subMinutes(30))->exists()) {
             $this->weatherData()->create(WeatherData::fromMoment($report, now()));
         }

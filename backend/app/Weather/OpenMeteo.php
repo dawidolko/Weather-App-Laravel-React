@@ -2,6 +2,7 @@
 
 namespace App\Weather;
 
+use App\Http\Visitor;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -135,7 +136,7 @@ class OpenMeteo implements WeatherSource
         try {
             $weather = $this->weather($lat, $lon);
         } catch (WeatherUnavailable $silent) {
-            $weather = Cache::get("last:$key") ?? throw $silent;
+            $weather = [...Cache::get("last:$key") ?? throw $silent, 'stale' => true];
             Cache::put($key, $weather, now()->addMinutes(5));
 
             return $weather;
@@ -181,6 +182,7 @@ class OpenMeteo implements WeatherSource
             ...$this->moment($weather['current'], $weather['utc_offset_seconds']),
             'list' => array_slice(array_values(array_filter($steps, fn (array $step) => $step['dt'] > $now)), 0, 40),
             'past' => array_values(array_filter($steps, fn (array $step) => $step['dt'] <= $now)),
+            'stale' => $weather['stale'] ?? false,
             'yesterday' => $this->yesterday($weather),
             'hours' => $this->hours($weather),
             'days' => $this->days($weather),
@@ -291,7 +293,7 @@ class OpenMeteo implements WeatherSource
 
     private function get(string $url, array $query, string $budget = Budget::WEATHER, int $weight = 1): ?array
     {
-        Budget::spend($budget, $weight);
+        Budget::spend($budget, $weight, Visitor::address());
 
         try {
             $response = Http::timeout(8)->get($url, $query);

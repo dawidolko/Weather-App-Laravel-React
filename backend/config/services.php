@@ -5,7 +5,8 @@ return [
     /*
      * Where the weather comes from: "openweather" needs a free key of OpenWeather, "open-meteo" needs nothing. Without
      * WEATHER_PROVIDER a key decides. The daily limits keep Open-Meteo inside its free, non-commercial use of 10 000 requests: their sum has to
-     * stay below it. The suggestions of the search field have a limit of their own.
+     * stay below it. The suggestions of the search field have a limit of their own, and one address gets a tenth.
+     * "lock_wait" is how many seconds a request waits for its turn at the counters.
      */
     'weather' => [
         'provider' => env('WEATHER_PROVIDER') ?: (env('OPENWEATHER_API_KEY') ? 'openweather' : 'open-meteo'),
@@ -14,6 +15,11 @@ return [
             'weather' => (int) env('WEATHER_DAILY_LIMIT', 8000),
             'places' => (int) env('PLACES_DAILY_LIMIT', 1500),
         ],
+        'address_limits' => [
+            'weather' => (int) env('WEATHER_ADDRESS_LIMIT', 800),
+            'places' => (int) env('PLACES_ADDRESS_LIMIT', 150),
+        ],
+        'lock_wait' => 2,
     ],
 
     /*

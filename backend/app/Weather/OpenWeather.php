@@ -2,6 +2,7 @@
 
 namespace App\Weather;
 
+use App\Http\Visitor;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -27,7 +28,7 @@ class OpenWeather implements WeatherSource
     public function suggest(string $name): array
     {
         $places = Cache::remember('places:'.sha1(mb_strtolower(trim($name))), now()->addWeek(), function () use ($name) {
-            Budget::spend(Budget::PLACES);
+            Budget::spend(Budget::PLACES, 1, Visitor::address());
 
             return $this->ask(self::PLACES, ['q' => $name, 'limit' => 5]) ?? [];
         });
@@ -65,7 +66,7 @@ class OpenWeather implements WeatherSource
         $list = $this->forecast($report['coord']['lat'], $report['coord']['lon']);
         $hours = array_map($this->hour(...), $list);
 
-        return [...$report, 'list' => $list, 'past' => [], 'yesterday' => null, 'hours' => $hours, 'days' => $this->days($hours, $report)];
+        return [...$report, 'list' => $list, 'past' => [], 'stale' => false, 'yesterday' => null, 'hours' => $hours, 'days' => $this->days($hours, $report)];
     }
 
     private function hour(array $step): array

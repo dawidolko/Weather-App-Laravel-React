@@ -14,6 +14,8 @@ class UserCityController extends Controller
 
     private const DAYS_BEFORE = 2;
 
+    private const REFRESHED_AT_ONCE = 3;
+
     public function addCity(Request $request, WeatherSource $weather)
     {
         $user = $request->user();
@@ -62,11 +64,15 @@ class UserCityController extends Controller
         return response()->json($cities);
     }
 
+    /** Only the oldest few, because every city costs the weather service a request. The others keep their reading and its time. */
     public function updateWeatherData(Request $request, WeatherSource $weather)
     {
-        $request->user()->cities->each(fn (City $city) => $this->refresh($city, $weather));
+        $old = $request->user()->cities()->with('latestWeather')->get()
+            ->filter(fn (City $city) => ! $city->latestWeather?->forecast_time->gt(now()->subMinutes(30)))
+            ->sortBy(fn (City $city) => $city->latestWeather?->forecast_time);
+        $old->take(self::REFRESHED_AT_ONCE)->each(fn (City $city) => $this->refresh($city, $weather));
 
-        return response()->json(['message' => 'Weather data updated']);
+        return response()->json(['message' => 'Weather data updated', 'left' => max(0, $old->count() - self::REFRESHED_AT_ONCE)]);
     }
 
     public function getCityHistory(Request $request, WeatherSource $weather, int $cityId)
