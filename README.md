@@ -8,44 +8,41 @@
 
 # Weather App
 
-> **Weather that remembers** — a Laravel API and a React front end that keep the readings instead of throwing them away
+> **Weather that remembers**: a Laravel API and a React front end that keep the readings instead of throwing them away
 
-**Weather App** shows the current weather for any city and keeps every reading it fetches. A logged-in user builds their own list of cities; the backend asks a weather service for the conditions (Open-Meteo without any key, or OpenWeatherMap when you give it one), writes the answer into the database and serves the history back, so each city has a chart of where the temperature has actually been — not just where it is right now.
+**Weather App** shows the weather of any city now and hour by hour for a week, and keeps the readings of the cities you save. The first page needs no account: it opens with the city of your time zone, a search with suggestions and one long drawing of the sky, temperature, rain and wind on a shared time axis. The backend asks a weather service (Open-Meteo without any key, or OpenWeatherMap when you give it one), writes the readings into the database and serves the history back.
 
-The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctum, React 18 talks to it. The database is the point of the project — without it the app would be a thin proxy in front of somebody else's API.
+The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctum, React 18 talks to it. The database is the point of the project: without it the app would be a thin proxy in front of somebody else's API.
 
 ![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
-![Sass](https://img.shields.io/badge/Sass-1.83-CC6699?logo=sass&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## Features
 
-- **Readings are kept, not discarded**: every fetch lands in `weather_data`, so a city has a history and the front end can draw it with Recharts rather than showing one number.
-- **Your own list of cities**: a logged-in user adds and removes cities; the list lives against the account, not in the browser, so it survives a change of device.
-- **Search any city in the world**: `/api/weather?q=` asks the weather service and reports honestly when the city is not there. An answer is kept for half an hour when it comes from Open-Meteo.
-- **The weather where you are**: one button asks the browser for the location; it is rounded to about a kilometre, used once and saved nowhere.
-- **A five-day forecast beside the current reading**: the search answer carries it, so the page answers "what now" and "what next" without a second lookup.
-- **Token authentication**: Laravel Sanctum issues the token, React keeps it in `localStorage` and attaches it to every call; the protected routes sit behind `auth:sanctum`.
-- **A front end that is a site, not a dashboard**: home, about, blog and FAQ, with scroll animations (Framer Motion), a slider and an animated counter.
-- **Responsive and measured**: the layout works down to a phone, and Lighthouse results for desktop and mobile are in `docs/Screenshots`.
+- **The weather at once**: the first visit opens the city your time zone is named after and says so; later ones open the city you looked at last. Every city has an address of its own (`/city/759734`).
+- **Search with suggestions**: places appear while you type, by keyboard too. "Where I am" asks the browser for the location; it is rounded to about a kilometre, used once and saved nowhere.
+- **In words first**: when the rain begins and ends, how much of it, the lowest and highest temperature, and whether it is warmer than yesterday at this time.
+- **Hour by hour for a week**: clouds, temperature, rain with its chance, wind and night on one time axis. Point at an hour or use the arrow keys to read it; the same numbers are in a table.
+- **The next days**: temperatures on one shared scale, rain, the strongest wind, sunrise and sunset, and how long the daylight lasts.
+- **Readings are kept**: a saved city has its last two days at once and grows from there, with temperature, humidity and pressure on scales of their own.
+- **°C or °F**: with metres per second, millimetres and hPa, or miles per hour, inches and inHg.
+- **Colour and photograph follow the sky**: day, night, twilight, rain, snow, fog. The photographs are real, from Wikimedia Commons, with their authors in [CREDITS.md](CREDITS.md).
+- **Honest about age**: the time of the reading and the source are always shown. When no fresh answer comes, the last one of twelve hours is shown and marked.
+- **Light and dark**, a phone layout and no request to anybody else from the page.
 
 ## Screenshots
 
-| The home page                                        | Weather for a chosen city                                |
-| ---------------------------------------------------- | -------------------------------------------------------- |
-| ![The Weather App home page](docs/Screenshots/home1.png) | ![Current conditions for a selected city](docs/Screenshots/home2.png) |
+| A city, on a computer | The same in the dark theme |
+| --- | --- |
+| ![The weather of a city now, next to a photograph of the sky, above the hours](docs/img/city.webp) | ![The same page in dark colours](docs/img/city-dark.webp) |
 
-| History drawn as a chart                              | The account area                                        |
-| ----------------------------------------------------- | ------------------------------------------------------- |
-| ![A chart of stored readings for one city](docs/Screenshots/home4.png) | ![The sign-in screen](docs/Screenshots/auth1.png) |
-
-| Lighthouse, desktop                                    | Lighthouse, mobile                                       |
-| ------------------------------------------------------ | -------------------------------------------------------- |
-| ![Lighthouse report for the desktop build](docs/Screenshots/lighthouse_desktop.png) | ![Lighthouse report for the mobile build](docs/Screenshots/lighthouse_mobile.png) |
+| Saved cities with the history of one | On a phone |
+| --- | --- |
+| ![A list of saved cities, one opened with lines of temperature, humidity and pressure](docs/img/saved.webp) | ![The weather of a city on a phone](docs/img/phone.webp) |
 
 ## How It Is Put Together
 
@@ -57,18 +54,20 @@ That is the whole idea of the project. The browser never meets the weather servi
 
 | Method | Path                       | Guard   | Purpose                                  |
 | ------ | -------------------------- | ------- | ---------------------------------------- |
-| `POST` | `/api/register`            | —       | Create an account.                       |
-| `POST` | `/api/login`               | —       | Issue a Sanctum token.                   |
+| `POST` | `/api/register`            | none    | Create an account.                       |
+| `POST` | `/api/login`               | none    | Issue a Sanctum token.                   |
 | `POST` | `/api/logout`              | sanctum | Revoke the current token.                |
 | `POST` | `/api/user/update`         | sanctum | Change the account; a new password needs `current_password`. |
 | `GET`  | `/api/user/cities`         | sanctum | The cities this user tracks.             |
 | `POST` | `/api/user/add-city`       | sanctum | Start tracking a city.                   |
 | `POST` | `/api/user/remove-city`    | sanctum | Stop tracking it.                        |
-| `GET`  | `/api/user/update-weather` | sanctum | Refresh the readings for tracked cities. |
-| `GET`  | `/api/city-history/{id}`   | sanctum | Stored readings for one city.            |
-| `GET`  | `/api/weather?q=`          | —       | Current conditions for a city name.      |
-| `POST` | `/api/weather/here`        | —       | Current conditions for `lat` and `lon` in the body; nothing is stored. |
-| `GET`  | `/api/weather/forecast`    | —       | Five-day forecast for `lat` and `lon`.   |
+| `GET`  | `/api/user/update-weather` | sanctum | Refresh the three oldest readings; `left` says how many wait. |
+| `GET`  | `/api/city-history/{id}`   | sanctum | Stored readings for one city, from two days before it was saved. |
+| `GET`  | `/api/places?q=`           | none    | Up to six places whose name begins like this. |
+| `GET`  | `/api/weather?q=`          | none    | The weather of a city by its name: now, `hours`, `days`. |
+| `GET`  | `/api/weather/city/{id}`   | none    | The same by the id of the place.         |
+| `POST` | `/api/weather/here`        | none    | Current conditions for `lat` and `lon` in the body; nothing is stored. |
+| `GET`  | `/api/weather/forecast`    | none    | Five-day forecast for `lat` and `lon`.   |
 
 ## Technology Stack
 
@@ -89,9 +88,7 @@ That is the whole idea of the project. The browser never meets the weather servi
 | ------------------ | ------- | ------------------------------------------------------------ |
 | **React**          | 18      | Component model and routing (`react-router-dom` 7).          |
 | **Vite**           | 6       | Dev server and build.                                        |
-| **Sass**           | 1.83    | Styles, organised per component.                             |
-| **Recharts**       | 2.15    | Charts of stored readings.                                   |
-| **Framer Motion**  | 12      | Page transitions and scroll animations.                      |
+| **CSS**            | none    | `light-dark()` colours, no framework. The charts are plain SVG. |
 
 ## Getting Started
 
@@ -143,11 +140,17 @@ npm install
 npm run dev                # http://localhost:5173
 ```
 
+`npm test` runs the tests of the units, clocks and sentences, `php artisan test` in `backend` the tests of the API.
+
 The front end calls `/api` and Vite passes the requests on to `http://127.0.0.1:8000`. When the API runs elsewhere, set its address in `VITE_API_URL`.
 
 ### 4. Keeping the readings fresh
 
-The history grows whenever a reading is fetched. `GET /api/user/update-weather` refreshes every city the signed-in user tracks and writes the results into `weather_data`; calling it on a schedule (cron, a queued job) is what turns the table into a real archive.
+The history grows whenever a reading is fetched. `GET /api/user/update-weather` refreshes the three cities of the signed-in user whose reading is the oldest and answers how many are `left`; calling it on a schedule is what turns the table into a real archive.
+
+### 5. How much of the weather service is used
+
+Open-Meteo is free for non-commercial use up to 10 000 requests a day. The forecasts and the suggestions of the search field have a daily budget each (`WEATHER_DAILY_LIMIT`, 8000, and `PLACES_DAILY_LIMIT`, 1500), and one address gets a tenth of it. The counters are in the tables `counters` and `counters_locks`, which clearing the cache does not empty.
 
 ## Project Structure
 
@@ -159,19 +162,23 @@ Weather-App-Laravel-React/
 │   │   ├── Http/Controllers/
 │   │   │   ├── AuthController.php      # register, login, logout, profile
 │   │   │   ├── UserCityController.php  # tracked cities and their history
-│   │   │   └── WeatherController.php   # OpenWeatherMap: current and forecast
+│   │   │   └── WeatherController.php   # places, the weather of a city or a position
+│   │   ├── Weather/                    # Open-Meteo, OpenWeatherMap, the daily budget
 │   │   └── Models/
 │   │       ├── City.php
 │   │       ├── WeatherData.php         # one stored reading
 │   │       └── User.php
-│   ├── database/migrations/            # users, cities, user_cities, weather_data
+│   ├── database/migrations/            # users, cities, user_cities, weather_data, counters
 │   └── routes/api.php                  # the table above
 ├── frontend/                       # React 18 + Vite
+│   ├── tests/                          # units, clocks, sentences (node --test)
 │   └── src/
-│       ├── components/                 # Navbar, Hero, Map, Counter, Footer…
-│       ├── pages/                      # Home, About, Blog, Faq, Auth
-│       ├── Context/                    # session and API state
-│       └── global.scss                 # shared styles
+│       ├── components/                 # CitySearch, Now, Meteogram, Days, Sun, History…
+│       ├── pages/                      # Weather, MyCities, About, sign-in and account
+│       ├── lib/                        # units, time, sky, sentences, loading
+│       ├── Context/                    # session and units
+│       ├── photos/                     # skies with their credits
+│       └── styles/                     # three style sheets
 ├── database/                       # SQL dump for a quick import
 └── docs/                           # documentation and screenshots
 ```
