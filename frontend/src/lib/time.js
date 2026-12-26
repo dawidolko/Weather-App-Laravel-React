@@ -1,4 +1,5 @@
-/* Clock and calendar of a place: every time is a Unix time and the offset of the place from UTC in seconds. */
+/* Clock and calendar of a place: every time is a Unix time and the offset of the place from UTC in seconds.
+   cityOfZone: The largest city of the time zone the device is set to, or Warsaw when the zone names no city. */
 const shifted = (time, offset) => new Date((time + offset) * 1000);
 const format = (options) => {
   const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
@@ -27,7 +28,6 @@ export const span = (seconds) => {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
 
-/* The largest city of the time zone the device is set to, or Warsaw when the zone names no city. */
 export const cityOfZone = (zone = Intl.DateTimeFormat().resolvedOptions().timeZone) => {
   const parts = (zone ?? "").split("/");
   if (parts.length < 2 || parts[0] === "Etc") return "Warsaw";

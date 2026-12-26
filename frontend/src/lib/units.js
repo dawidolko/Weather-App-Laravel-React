@@ -31,7 +31,6 @@ export const distance = (metres, units) => {
 const POINTS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 export const windFrom = (angle) => POINTS[Math.round(angle / 45) % 8];
 
-/* Names after the Beaufort scale. */
 const FORCE = [
   [0.5, "calm"],
   [3.4, "light wind"],

@@ -7,7 +7,10 @@ use App\Weather\WeatherSource;
 use App\Weather\WeatherUnavailable;
 use Illuminate\Http\Request;
 
-/** The saved cities of the signed-in user, at most ten, and the weather kept for each: from two days before it was saved. */
+/** The saved cities of the signed-in user, at most ten, and the weather kept for each: from two days before it was saved.
+   updateWeatherData: Only the oldest few, because every city costs the weather service a request. The others
+   keep their reading and its time.
+   refresh: When the service does not answer, the weather collected so far is still worth showing. */
 class UserCityController extends Controller
 {
     private const MOST = 10;
@@ -64,7 +67,6 @@ class UserCityController extends Controller
         return response()->json($cities);
     }
 
-    /** Only the oldest few, because every city costs the weather service a request. The others keep their reading and its time. */
     public function updateWeatherData(Request $request, WeatherSource $weather)
     {
         $old = $request->user()->cities()->with('latestWeather')->get()
@@ -89,7 +91,6 @@ class UserCityController extends Controller
             ->get());
     }
 
-    /** When the service does not answer, the weather collected so far is still worth showing. */
     private function refresh(City $city, WeatherSource $weather): void
     {
         try {

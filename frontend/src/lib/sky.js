@@ -13,7 +13,6 @@ export const timeOfDay = (now, sunrise, sunset, icon) => {
   return icon.endsWith("n") ? "night" : "day";
 };
 
-/* The name of the scene decides the colour of the first panel and its photograph. */
 export const sceneOf = (icon, now, sunrise, sunset) => {
   const kind = kindOf(icon);
   const time = timeOfDay(now, sunrise, sunset, icon);

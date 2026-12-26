@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
  * Accounts: registration, signing in and out with an API token of 30 days, and
  * the name and password of the user. A new password needs the current one and
  * ends every other session.
+ * updateUser: Laravel counts a value of spaces as absent and skips every rule of it, so such a password is
+ * refused here.
  */
 class AuthController extends Controller
 {
@@ -48,10 +50,6 @@ class AuthController extends Controller
         return ['message' => 'You are logged out.'];
     }
 
-    /**
-     * Laravel counts a value of spaces as absent and skips every rule of it, so
-     * such a password is refused here.
-     */
     public function updateUser(Request $request)
     {
         $password = $request->input('password');

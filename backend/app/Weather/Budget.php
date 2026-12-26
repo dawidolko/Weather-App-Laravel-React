@@ -25,7 +25,6 @@ class Budget
 
     private const HOLD = 10;
 
-    /** @throws WeatherUnavailable when the day has not enough left, AddressRefused when only this address has not */
     public static function spend(string $kind, int $amount, string $address): void
     {
         $message = $kind === self::PLACES

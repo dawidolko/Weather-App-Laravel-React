@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Http;
  * a visitor's own position is never kept. Times are in the zone of the place.
  * Open-Meteo counts a request with many variables as several, and so does the
  * budget here.
+ * last: An old answer for one refused visitor stays with that visitor; only after an outage everybody gets
+ * it, for five minutes.
+ * yesterday: The temperature at the same hour of the day before.
+ * steps: Every third hour of the hourly columns, as moments.
  */
 class OpenMeteo implements WeatherSource
 {
@@ -151,7 +155,6 @@ class OpenMeteo implements WeatherSource
         return $weather;
     }
 
-    /** An old answer for one refused visitor stays with that visitor; only after an outage everybody gets it, for five minutes. */
     private function last(string $key): ?array
     {
         $weather = Cache::get("last:$key");
@@ -201,7 +204,6 @@ class OpenMeteo implements WeatherSource
         ];
     }
 
-    /** The temperature at the same hour of the day before. */
     private function yesterday(array $weather): ?float
     {
         $index = array_search(intdiv($weather['current']['time'], 3600) * 3600 - 86400, $weather['hourly']['time'], true);
@@ -271,7 +273,6 @@ class OpenMeteo implements WeatherSource
         return self::CODES[$code] ?? ['Unknown', 'no description', '50'];
     }
 
-    /** Every third hour of the hourly columns, as moments. */
     private function steps(array $weather): array
     {
         $steps = [];

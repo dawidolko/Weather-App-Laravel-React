@@ -177,7 +177,6 @@ class LimitTest extends TestCase
         $this->assertSame(1, Budget::used(Budget::PLACES));
     }
 
-    /** Four processes on one database file, like the one of the demo, ask for more than there is. */
     public function test_processes_side_by_side_never_spend_more_than_the_budget(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'counters');

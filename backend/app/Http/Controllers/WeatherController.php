@@ -6,7 +6,8 @@ use App\Models\City;
 use App\Weather\WeatherSource;
 use Illuminate\Http\Request;
 
-/** Places for the search field, the weather of a city by its name or id, of the visitor's own position, and the forecast for a point. */
+/** Places for the search field, the weather of a city by its name or id, of the visitor's own position, and the forecast for a point.
+   here: The position comes in the body, so it stays out of the server logs, and nothing about it is stored. */
 class WeatherController extends Controller
 {
     public function places(Request $request, WeatherSource $weather)
@@ -44,7 +45,6 @@ class WeatherController extends Controller
         return response()->json([...$report, 'city_db_id' => $city->id, 'credit' => $weather->credit()]);
     }
 
-    /** The position comes in the body, so it stays out of the server logs, and nothing about it is stored. */
     public function here(Request $request, WeatherSource $weather)
     {
         $place = $request->validate([

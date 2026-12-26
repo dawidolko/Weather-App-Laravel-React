@@ -6,7 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
-/** A city somebody looked up, with the weather collected for it. Its id outside is the one of OpenWeather and GeoNames. */
+/** A city somebody looked up, with the weather collected for it. Its id outside is the one of OpenWeather and GeoNames.
+   remember: Keeps the current weather, at most once in half an hour. An old answer of a silent service is no
+   reading.
+   rememberPast: Fills the last two days in from the past moments of a report, without touching what is there. */
 class City extends Model
 {
     use HasFactory;
@@ -50,7 +53,6 @@ class City extends Model
         ]);
     }
 
-    /** Keeps the current weather, at most once in half an hour. An old answer of a silent service is no reading. */
     public function remember(array $report, bool $always = false): void
     {
         if ($report['stale'] ?? false) {
@@ -61,7 +63,6 @@ class City extends Model
         }
     }
 
-    /** Fills the last two days in from the past moments of a report, without touching what is there. */
     public function rememberPast(array $report): void
     {
         foreach ($report['past'] as $moment) {

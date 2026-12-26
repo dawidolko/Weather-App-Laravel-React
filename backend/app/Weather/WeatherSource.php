@@ -12,22 +12,19 @@ namespace App\Weather;
  * coming days, "stale" says that the service is silent and this is its last
  * answer. The water and the gusts of an hour belong to the time before it.
  * WeatherUnavailable is thrown when the service does not answer.
+ * at: The weather at a point without a name. Nothing about the point may be cached or stored.
  */
 interface WeatherSource
 {
-    /** @return array{name: string, url: string} who has to be named beside the weather */
     public function credit(): array;
 
     public function find(string $name): ?array;
 
-    /** @return array<int, array{id: ?int, name: string, state: ?string, country: ?string}> places whose name begins like this */
     public function suggest(string $name): array;
 
     public function byId(int $id): ?array;
 
-    /** The weather at a point without a name. Nothing about the point may be cached or stored. */
     public function at(float $lat, float $lon): array;
 
-    /** @return array<int, array> the forecast alone, in steps of three hours */
     public function forecast(float $lat, float $lon): array;
 }

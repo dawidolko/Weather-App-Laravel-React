@@ -7,7 +7,10 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-/** The weather from OpenWeather, with the key from OPENWEATHER_API_KEY. */
+/** The weather from OpenWeather, with the key from OPENWEATHER_API_KEY.
+   suggest: The geocoding service knows no ids, so these places are opened by their name and country.
+   days: The free plan has no days, so they are put together from the steps; only today's sunrise and sunset
+   are known. */
 class OpenWeather implements WeatherSource
 {
     private const URL = 'https://api.openweathermap.org/data/2.5/';
@@ -24,7 +27,6 @@ class OpenWeather implements WeatherSource
         return $this->report(['q' => $name]);
     }
 
-    /** The geocoding service knows no ids, so these places are opened by their name and country. */
     public function suggest(string $name): array
     {
         $places = Cache::remember('places:'.sha1(mb_strtolower(trim($name))), now()->addWeek(), function () use ($name) {
@@ -85,7 +87,6 @@ class OpenWeather implements WeatherSource
         ];
     }
 
-    /** The free plan has no days, so they are put together from the steps; only today's sunrise and sunset are known. */
     private function days(array $hours, array $report): array
     {
         $offset = $report['timezone'] ?? 0;
