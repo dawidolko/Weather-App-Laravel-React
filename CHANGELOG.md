@@ -2,7 +2,9 @@
 
 What changed for the people who use the project. Versions follow [SemVer](https://semver.org).
 
-## Unreleased
+## 2.0.0 (2026-12-26)
+
+A new interface with the whole week hour by hour, weather without an API key, and a public demo.
 
 ### Added
 - A new look of the whole application. The first page shows the weather at once, with the city of your time zone on the first visit.
@@ -46,6 +48,10 @@ What changed for the people who use the project. Versions follow [SemVer](https:
 - On a phone the title of the home page did not appear.
 - Menu, slider arrows, questions and saved cities work with the keyboard, and page titles are readable on dark pictures.
 
+**Live demo:** https://weather.dawidolko.pl
+
+**Full changelog:** https://github.com/dawidolko/Weather-App-Laravel-React/compare/ver1.1...v2.0.0
+
 ## 1.1 (2026-12-07)
 
 The weather app moves its backend to Laravel 12, drops unused react-scripts and gets the shared accessibility panel.
@@ -67,7 +73,7 @@ The weather app moves its backend to Laravel 12, drops unused react-scripts and 
 ### Fixed
 - Vulnerable dependencies updated, backend moved to Laravel 12 and unused react-scripts dropped.
 
-**Live demo:** https://www.youtube.com/watch?v=WTi2i2wHPt0 (video)
+**Live demo:** https://weather.dawidolko.pl (the current version)
 
 **Full changelog:** https://github.com/dawidolko/Weather-App-Laravel-React/compare/ver1.0...ver1.1
 
@@ -85,6 +91,6 @@ First release of the weather app, a Laravel and React application on the OpenWea
 - Docker configuration.
 - Issue templates and a funding file.
 
-**Live demo:** https://www.youtube.com/watch?v=WTi2i2wHPt0 (video)
+**Live demo:** https://weather.dawidolko.pl (the current version)
 
 **Full changelog:** https://github.com/dawidolko/Weather-App-Laravel-React/commits/ver1.0

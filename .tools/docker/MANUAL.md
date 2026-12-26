@@ -729,8 +729,7 @@ Before deploying to production:
 If you encounter issues not covered here:
 
 1. Check logs: `docker compose logs -f`
-2. Review [README.md](README.md) and [QUICKSTART.md](QUICKSTART.md)
-3. See [EXAMPLES.md](EXAMPLES.md) for common commands
+2. Review [README.md](README.md)
 4. Check Docker and Laravel documentation
 5. Visit project repository for issue tracking
 

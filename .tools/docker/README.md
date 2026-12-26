@@ -47,8 +47,7 @@ stop.bat            # Windows
 
 ### More information:
 
-- **Quick Start:** [.tools/docker/QUICKSTART.md](.tools/docker/QUICKSTART.md)
-- **Full documentation:** [.tools/docker/README.md](.tools/docker/README.md)
+- **All commands and troubleshooting:** [MANUAL.md](MANUAL.md)
 
 ---
 
@@ -169,20 +168,19 @@ start.bat           # Windows
 
 ### For Docker:
 
-- [Quick Start Guide](.tools/docker/QUICKSTART.md) - Quick launch
-- [Full Docker Documentation](.tools/docker/README.md) - All details, commands, troubleshooting
+- [Docker manual](MANUAL.md) - All details, commands, troubleshooting
 
 ### Backend (Laravel):
 
-- [Backend README](backend/README.md) - API documentation
+- [Backend README](../../backend/README.md) - API documentation
 - API Endpoints: `/api/weather`, `/api/user`, `/api/login`
-- Framework: Laravel 11.x
+- Framework: Laravel 12.x
 - Database: MySQL with migrations
 - Authentication: Laravel Sanctum
 
 ### Frontend (React):
 
-- [Frontend README](frontend/README.md) - Application structure
+- [Frontend README](../../frontend/README.md) - Application structure
 - Framework: React 18.x + Vite
 - Routing: React Router DOM
 - Styling: plain CSS
@@ -190,7 +188,7 @@ start.bat           # Windows
 
 ### Database:
 
-- [Database README](database/README.md) - Database structure
+- [Database README](../../database/README.md) - Database structure
 - SQL dump: `database/weather_app.sql`
 - City list: `database/city.list.min.json`
 
@@ -209,7 +207,7 @@ Weather-App-Laravel-React/
 │       ├── stop.sh / stop.bat
 │       ├── Makefile
 │       ├── README.md
-│       └── QUICKSTART.md
+│       └── MANUAL.md
 ├── backend/                 # Laravel API
 │   ├── app/
 │   ├── config/
@@ -349,7 +347,7 @@ cd backend && php artisan migrate:fresh --seed
 
 ## 📄 License
 
-MIT License - See [LICENSE](LICENSE)
+MIT License - See [LICENSE](../../LICENSE)
 
 ---
 

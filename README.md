@@ -17,6 +17,8 @@ The two halves run separately: Laravel 12 exposes a JSON API secured with Sanctu
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+**[Live demo](https://weather.dawidolko.pl)** · [Screenshots](#screenshots) · [Getting started](#getting-started)
+
 ## Features
 
 - **The weather at once**: the first visit opens the city your time zone is named after and says so; later ones open the city you looked at last. Every city has an address of its own (`/city/759734`).
@@ -183,9 +185,13 @@ Weather-App-Laravel-React/
 
 An accessibility panel in the corner of every page changes text size, contrast, font and motion, and remembers the choice on the device. It sits on top of the markup and does not replace accessible markup.
 
+## Support
+
+If Weather App was useful to you, you can support further work through [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
+
 ## License
 
-[MIT](LICENSE) © [Dawid Olko](https://dawidolko.pl).
+[MIT](LICENSE) © [Dawid Olko](https://dawidolko.pl). Fonts and other third-party material keep their own licences, listed in [CREDITS.md](CREDITS.md).
 
 ## Author
 
