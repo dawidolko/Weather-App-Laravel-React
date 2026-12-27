@@ -2,6 +2,11 @@
 
 What changed for the people who use the project. Versions follow [SemVer](https://semver.org).
 
+## Unreleased
+
+### Fixed
+- `composer install` works on PHP 8.2 and 8.3 again: the lock file had been made on PHP 8.4 and asked for packages those versions cannot run.
+
 ## 2.0.0 (2026-12-26)
 
 A new interface with the whole week hour by hour, weather without an API key, and a public demo.
