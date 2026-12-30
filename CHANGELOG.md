@@ -4,6 +4,8 @@ What changed for the people who use the project. Versions follow [SemVer](https:
 
 ## Unreleased
 
+- The share pictures carry the new dawidolko.pl logo.
+
 ### Fixed
 - `composer install` works on PHP 8.2 and 8.3 again: the lock file had been made on PHP 8.4 and asked for packages those versions cannot run.
 
